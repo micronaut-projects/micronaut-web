@@ -3,6 +3,7 @@ import {
   collectRuntimeScriptAssertions,
   expectNoForbiddenRuntimeLibraries,
 } from "./runtime-script-assertions";
+import { expectSharedDesktopHeaderGeometry } from "./site-header-geometry";
 
 const deploySurface = process.env.MICRONAUT_DEPLOY_SURFACE;
 
@@ -158,6 +159,12 @@ test("desktop navigation highlights Blog only on blog routes", async ({
   await expect(
     page.locator("header").getByRole("link", { name: "Blog", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+});
+
+test("desktop header matches the docs and guides header geometry", async ({
+  page,
+}) => {
+  await expectSharedDesktopHeaderGeometry(page, appPath("/"));
 });
 
 test("desktop header enlarges the brand without horizontal overflow", async ({

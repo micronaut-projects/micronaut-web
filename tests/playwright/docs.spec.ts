@@ -5,6 +5,7 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { expectSharedDesktopHeaderGeometry } from "./site-header-geometry";
 
 const docsProjects = [
   {
@@ -85,6 +86,11 @@ test("docs catalog lays out generated project cards", async ({ page }) => {
 
   await expectNoHorizontalOverflow(page);
   expect(failures).toEqual([]);
+});
+
+test("docs header matches the main-site header geometry", async ({ page }) => {
+  await expectSharedDesktopHeaderGeometry(page, appPath("/docs/"));
+  await expectSharedDesktopHeaderGeometry(page, appPath("/docs/core/"));
 });
 
 test("generated docs page renders desktop content and sidebars without overlap", async ({

@@ -5,6 +5,7 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { expectSharedDesktopHeaderGeometry } from "./site-header-geometry";
 
 const httpClientGuideTitle = "Micronaut HTTP Client";
 const generatedGuidePages = [
@@ -176,6 +177,16 @@ test("top search finds a guide from the published guides manifest", async ({
 
   await expect(page).toHaveURL(
     guideUrlPattern("micronaut-data-jdbc-repository-gradle-java"),
+  );
+});
+
+test("guides header matches the main-site header geometry", async ({
+  page,
+}) => {
+  await expectSharedDesktopHeaderGeometry(page, appPath("/guides/"));
+  await expectSharedDesktopHeaderGeometry(
+    page,
+    appPath("/guides/micronaut-http-client-gradle-java/"),
   );
 });
 
