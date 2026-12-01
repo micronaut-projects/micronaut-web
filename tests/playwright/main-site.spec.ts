@@ -440,6 +440,21 @@ test("footer labels links without the Micronaut prefix", async ({ page }) => {
   await expect(footer.getByRole("link", { name: /^Micronaut/ })).toHaveCount(0);
 });
 
+test("footer shows the copyright notice for the build year", async ({
+  page,
+}) => {
+  await page.goto(appPath("/"));
+
+  await expect(
+    page
+      .getByRole("contentinfo")
+      .getByText(
+        `© ${new Date().getFullYear()} Micronaut Foundation. All rights reserved.`,
+        { exact: true },
+      ),
+  ).toBeVisible();
+});
+
 test("pages carry share card metadata and structured data", async ({
   page,
 }) => {

@@ -82,6 +82,9 @@ const socialLinks = [
   },
 ];
 
+// Evaluated when the static page is built, so the year advances with each deploy.
+const copyrightYear = new Date().getFullYear();
+
 const footerGroupPositionClasses: Record<string, string> = {
   Planning: "lg:col-start-2 lg:row-start-1",
   Legal: "lg:col-start-3 lg:row-start-1",
@@ -206,5 +209,8 @@ const footerGroupPositionClasses: Record<string, string> = {
         }
       </nav>
     </div>
+    <p class="text-xs leading-6 text-muted-foreground lg:col-span-2">
+      &copy; {copyrightYear} Micronaut Foundation. All rights reserved.
+    </p>
   </div>
 </footer>
