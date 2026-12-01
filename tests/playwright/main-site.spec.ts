@@ -65,6 +65,43 @@ test("mobile header centers the search icon and navigates to Releases", async ({
   expect(failures).toEqual([]);
 });
 
+test("mobile header offers the code language menu without overflow", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(appPath("/"));
+  await expectSiteHeaderHydrated(page);
+
+  const languageMenu = page.getByRole("button", {
+    name: /^Code examples language:/,
+  });
+  await expect(languageMenu).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await languageMenu.click();
+  await expect(
+    page.getByRole("menuitemradio", { name: "Java" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "Groovy" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-code-language",
+    "groovy",
+  );
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Groovy",
+  );
+  expect(
+    (await context.cookies()).find(
+      (cookie) => cookie.name === "micronaut-code-language",
+    )?.value,
+  ).toBe("groovy");
+  expect(failures).toEqual([]);
+});
+
 test("tablet navigation stays collapsed and can select docs, guides, and blog", async ({
   page,
 }) => {

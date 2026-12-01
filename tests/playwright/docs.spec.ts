@@ -795,6 +795,73 @@ test("global build-tool change updates docs snippets in real time", async ({
   expect(failures).toEqual([]);
 });
 
+test("choosing Kotlin in the header language menu keeps docs snippets on Kotlin", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+  // A snippet offering both, so Java is selected until Kotlin is chosen.
+  const kotlinTab = page
+    .locator(
+      "[data-generated-docs] .docs-snippet-template:has(button[role='tab'][data-lang='java']) button[role='tab'][data-lang='kotlin']",
+    )
+    .first();
+  const languageMenu = page.getByRole("button", {
+    name: /^Code examples language:/,
+  });
+
+  await page.goto(appPath("/docs/serde/"));
+  await expectSiteHeaderHydrated(page);
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Java",
+  );
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "false");
+
+  await languageMenu.click();
+  await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
+
+  // The open page switches at once, and the choice is a shared cookie.
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Kotlin",
+  );
+  expect(
+    (await context.cookies()).find(
+      (cookie) => cookie.name === "micronaut-code-language",
+    )?.value,
+  ).toBe("kotlin");
+
+  // A reload shows the saved language before the header hydrates.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-code-language",
+    "kotlin",
+  );
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Kotlin",
+  );
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+
+  // Other docs pages open on Kotlin too.
+  await page.goto(appPath("/docs/data/"));
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+  await expect(kotlinTab).toHaveClass(/(^|\s)selected(\s|$)/);
+
+  expect(failures).toEqual([]);
+});
+
+async function expectSiteHeaderHydrated(page: Page): Promise<void> {
+  // The header menu is inert until the header island hydrates.
+  const headerIsland = page.locator(
+    'astro-island[component-export="SiteHeader"]',
+  );
+  await expect
+    .poll(() =>
+      headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
+    )
+    .toBe(true);
+}
+
 function collectBrowserFailures(page: Page) {
   const failures: string[] = [];
   page.on("pageerror", (error) => {

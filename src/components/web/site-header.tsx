@@ -18,6 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { CodeLanguageMenu } from "@/components/web/code-language-menu";
 import { MicronautLogo } from "@/components/web/micronaut-logo";
 import { SearchDialog } from "@/components/web/search-dialog";
 import { ThemeModeSwitch } from "@/components/web/theme-toggle";
@@ -198,6 +199,7 @@ export function SiteHeader({
           >
             <a href="https://launch.micronaut.io">Launch</a>
           </Button>
+          <CodeLanguageMenu />
           <ThemeModeSwitch className="hidden lg:inline-flex" />
           <Sheet>
             <SheetTrigger asChild>
