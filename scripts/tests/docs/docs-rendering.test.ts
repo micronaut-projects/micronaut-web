@@ -295,6 +295,8 @@ describe("renderProject", () => {
         "",
         "See link:examples/run.html[running] and link:dockerfile-mojo.html[the dockerfile goal].",
         "",
+        "Its link:examples/run.html#_usage[usage] differs from <<_usage,ours>>.",
+        "",
         "== Usage",
         "",
         '[source,xml,subs="verbatim,attributes"]',
@@ -356,6 +358,10 @@ describe("renderProject", () => {
     // open on the published Maven site.
     assert.match(html, /href="#fixture-running-debugging">running</);
     assert.match(html, /href="#fixture-introduction">introduction</);
+    // Both pages have a Usage heading; the run page's is suffixed, and a link
+    // into that page follows it there instead of landing on the introduction's.
+    assert.match(html, /href="#fixture-_usage-2">usage</);
+    assert.match(html, /href="#fixture-_usage">ours</);
     assert.match(
       html,
       new RegExp(`href="${published}/dockerfile-mojo\\.html"`),

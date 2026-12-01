@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { isRegularFile } from "../shared/files.ts";
-import { decodeHtml } from "../shared/html.ts";
+import { attribute, decodeHtml } from "../shared/html.ts";
 
 // The Micronaut Maven Plugin publishes a Maven site rather than one AsciiDoc
 // document: `src/site/site.xml` lists the pages in navigation order, each one
@@ -30,6 +30,7 @@ export type MavenSiteMenu = {
  */
 export async function readMavenSiteNavigation(
   siteDescriptorFile: string,
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<MavenSiteMenu[]> {
   const descriptor = await fs.readFile(siteDescriptorFile, "utf8");
   const asciidocDirectory = mavenSiteAsciidocDirectory(siteDescriptorFile);
@@ -49,13 +50,29 @@ export async function readMavenSiteNavigation(
       if (!name || !href || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
         continue;
       }
-      const sourceFile = href.replace(/\.html$/, ".adoc");
+      const sitePath = mavenSitePagePath(href);
+      if (!sitePath) {
+        const message = `Ignoring site page '${name}' in ${siteDescriptorFile}: '${href}' is not a path inside the site`;
+        if (strict) {
+          throw new Error(message);
+        }
+        console.warn(message);
+        continue;
+      }
+      const sourceFile = sitePath.replace(/\.html$/, ".adoc");
+      const source = await containedSourceFile(asciidocDirectory, sourceFile);
+      if (source === "outside") {
+        const message = `Ignoring site page '${name}' in ${siteDescriptorFile}: its source resolves outside ${asciidocDirectory}`;
+        if (strict) {
+          throw new Error(message);
+        }
+        console.warn(message);
+        continue;
+      }
       pages.push({
         title: name,
-        href,
-        ...((await isRegularFile(path.join(asciidocDirectory, sourceFile)))
-          ? { sourceFile }
-          : {}),
+        href: sitePath,
+        ...(source === "inside" ? { sourceFile } : {}),
       });
     }
     if (pages.length) {
@@ -70,6 +87,58 @@ export async function readMavenSiteNavigation(
 
 export function mavenSiteAsciidocDirectory(siteDescriptorFile: string): string {
   return path.join(path.dirname(siteDescriptorFile), "asciidoc");
+}
+
+/**
+ * A navigation href as a normalized, site-relative page path, or undefined
+ * when it does not name a page inside the site. The path picks the AsciiDoc
+ * source that is read and published, so only relative paths that stay inside
+ * the site's `asciidoc` directory once resolved are accepted.
+ */
+export function mavenSitePagePath(href: string): string | undefined {
+  if (
+    !href ||
+    href.includes("\\") ||
+    href.includes("\0") ||
+    /[?#]/.test(href) ||
+    path.posix.isAbsolute(href) ||
+    path.win32.isAbsolute(href)
+  ) {
+    return undefined;
+  }
+  const normalized = path.posix.normalize(href);
+  const root = path.resolve("/maven-site-asciidoc");
+  const resolved = path.resolve(root, normalized);
+  if (normalized === "." || !resolved.startsWith(`${root}${path.sep}`)) {
+    return undefined;
+  }
+  return normalized;
+}
+
+/**
+ * Whether a page's AsciiDoc source exists inside the asciidoc directory,
+ * compared once both are fully resolved, so a symbolic link cannot lead the
+ * render to a file elsewhere either.
+ */
+async function containedSourceFile(
+  asciidocDirectory: string,
+  sourceFile: string,
+): Promise<"inside" | "outside" | "missing"> {
+  const directory = path.resolve(asciidocDirectory);
+  const file = path.resolve(directory, sourceFile);
+  if (!file.startsWith(`${directory}${path.sep}`)) {
+    return "outside";
+  }
+  if (!(await isRegularFile(file))) {
+    return "missing";
+  }
+  const [realDirectory, realFile] = await Promise.all([
+    fs.realpath(directory),
+    fs.realpath(file),
+  ]);
+  return realFile.startsWith(`${realDirectory}${path.sep}`)
+    ? "inside"
+    : "outside";
 }
 
 /**
@@ -113,14 +182,26 @@ export async function mavenSiteAttributes(
 }
 
 /**
+ * Where each rendered page ended up on the combined page: its section id, and
+ * the final id of every element it rendered keyed by the id Asciidoctor gave
+ * it. Pages render one at a time and their ids are deduplicated across the
+ * page, so an id written in a link (`run.html#_usage`) may now be suffixed.
+ */
+export type MavenSitePageAnchors = ReadonlyMap<
+  string,
+  { sectionId: string; ids: ReadonlyMap<string, string> }
+>;
+
+/**
  * Rewrites the links between site pages in one page's rendered HTML. A page
- * this site renders becomes a link to its section; any other site page, such
- * as a generated goal page, links to the published Maven site.
+ * this site renders becomes a link to its section, or to the final id of the
+ * element the link names on it; any other site page, such as a generated goal
+ * page, links to the published Maven site.
  */
 export function rewriteMavenSiteLinks(
   html: string,
   page: MavenSitePage,
-  sectionIds: ReadonlyMap<string, string>,
+  anchors: MavenSitePageAnchors,
   publishedSiteUrl: string,
 ): string {
   return html.replace(
@@ -135,13 +216,39 @@ export function rewriteMavenSiteLinks(
       if (target.startsWith("../")) {
         return match;
       }
-      const sectionId = sectionIds.get(target);
-      if (sectionId) {
-        return `href="${fragment || `#${sectionId}`}"`;
+      const destination = anchors.get(target);
+      if (destination) {
+        const id = fragment
+          ? destination.ids.get(decodeHtml(fragment.slice(1)))
+          : undefined;
+        // A fragment the destination page does not define still lands on
+        // that page rather than on whatever else has the id here.
+        return `href="#${attribute(id || destination.sectionId)}"`;
       }
       return `href="${publishedSiteUrl.replace(/\/+$/, "")}/${target}${fragment || ""}"`;
     },
   );
+}
+
+/**
+ * Pairs the ids of one page's rendered HTML before and after deduplication.
+ * Deduplication renames ids in place, so the elements line up one for one.
+ */
+export function renamedIds(
+  original: string,
+  deduplicated: string,
+  finalId: (id: string) => string,
+): Map<string, string> {
+  const pattern = /(?<![-\w])id="([^"]+)"/g;
+  const before = [...original.matchAll(pattern)].map((match) => match[1]);
+  const after = [...deduplicated.matchAll(pattern)].map((match) => match[1]);
+  const ids = new Map<string, string>();
+  before.forEach((id, index) => {
+    if (!ids.has(id) && after[index] !== undefined) {
+      ids.set(id, finalId(after[index]));
+    }
+  });
+  return ids;
 }
 
 function xmlAttribute(attributes: string, name: string): string {

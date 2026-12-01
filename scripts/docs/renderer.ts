@@ -8,6 +8,7 @@ import {
   mavenSiteAsciidocDirectory,
   mavenSiteAttributes,
   readMavenSiteNavigation,
+  renamedIds,
   rewriteMavenSiteLinks,
 } from "./maven-site.ts";
 import { optimizeImages } from "../shared/generated-html.ts";
@@ -220,7 +221,9 @@ async function renderMavenSite(
     "asciidoc",
   );
   const publishedSiteUrl = project.publishedGuideUrl || "";
-  const menus = await readMavenSiteNavigation(siteDescriptor);
+  const menus = await readMavenSiteNavigation(siteDescriptor, {
+    strict: context.renderOptions.strict,
+  });
   const pages = menus.flatMap((menu) => menu.pages);
 
   // Every section id is claimed before any page renders, so a content heading
@@ -237,13 +240,44 @@ async function renderMavenSite(
       );
     }
   }
-  // Only pages rendered here are link targets on this page; a link to a
-  // generated page keeps pointing at the published site.
-  const renderedPageIds = new Map(
-    [...pageIds].filter(([href]) =>
-      pages.some((page) => page.href === href && page.sourceFile),
-    ),
-  );
+  // Every page renders and takes its final ids before any link between pages
+  // is rewritten, so a link into another page reaches the element it names
+  // there even when deduplication suffixed that element's id. Only pages
+  // rendered here are link targets; a link to a generated page keeps pointing
+  // at the published site.
+  const bodies = new Map<string, string>();
+  const anchors = new Map<
+    string,
+    { sectionId: string; ids: Map<string, string> }
+  >();
+  for (const page of pages) {
+    if (bodies.has(page.href)) {
+      continue;
+    }
+    if (!page.sourceFile) {
+      bodies.set(page.href, generatedMavenSitePage(page, publishedSiteUrl));
+      continue;
+    }
+    const converted = await convertSource(
+      asciidoctor,
+      context,
+      await fs.readFile(path.join(asciidocDirectory, page.sourceFile), "utf8"),
+      path.posix.join(sourceDirectory, page.sourceFile),
+      {
+        // Site pages are confined to the synced source tree: an include that
+        // reaches above it is refused rather than read.
+        safe: "safe",
+      },
+    );
+    const deduplicated = uniquifyIds(converted, project.slug, claimedIds);
+    bodies.set(page.href, deduplicated);
+    anchors.set(page.href, {
+      sectionId: pageIds.get(page.href)!,
+      ids: renamedIds(converted, deduplicated, (id) =>
+        prefixedId(id, project.slug),
+      ),
+    });
+  }
 
   let content = "";
   for (const [menuIndex, menu] of menus.entries()) {
@@ -266,24 +300,12 @@ async function renderMavenSite(
         sectionId: pageIds.get(page.href)!,
         titleHtml: html(page.title),
       });
-      const body =
-        page.sourceFile && sourcePath
-          ? rewriteMavenSiteLinks(
-              await convertSource(
-                asciidoctor,
-                context,
-                await fs.readFile(
-                  path.join(asciidocDirectory, page.sourceFile),
-                  "utf8",
-                ),
-                sourcePath,
-              ),
-              page,
-              renderedPageIds,
-              publishedSiteUrl,
-            )
-          : generatedMavenSitePage(page, publishedSiteUrl);
-      content += `${heading}\n${uniquifyIds(body, project.slug, claimedIds)}\n`;
+      const body = bodies.get(page.href)!;
+      content += `${heading}\n${
+        page.sourceFile
+          ? rewriteMavenSiteLinks(body, page, anchors, publishedSiteUrl)
+          : body
+      }\n`;
     }
   }
   return content;
@@ -328,6 +350,7 @@ function convertSource(
   context: DocsRenderContext,
   source: string,
   sourceFile: string,
+  { safe }: { safe?: "safe" } = {},
 ): Promise<string> {
   return renderAsciiDoc({
     asciidoctor,
@@ -335,6 +358,7 @@ function convertSource(
     diagnosticsLabel: `${context.project.slug}/${sourceFile}`,
     strict: context.renderOptions.strict,
     convertOptions: {
+      ...(safe ? { safe } : {}),
       attributes: context.attributes,
       base_dir: context.submoduleDirectory,
       extension_registry: micronautExtensionRegistry(asciidoctor, context, {
