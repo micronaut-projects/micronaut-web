@@ -18,6 +18,7 @@ import {
   resolveDeploymentSettings,
   type DeploymentSettings,
 } from "../src/lib/deployment-defaults.ts";
+import { legacyDocsAssets } from "../src/lib/legacy-docs-assets.ts";
 import { clientRedirectDocument } from "../src/lib/route-compatibility.ts";
 
 type SurfaceUrls = Pick<
@@ -214,6 +215,14 @@ async function writeLatestRedirects(
       redirectDestination(html) ||
       withBase(base, `/${line}/${pageDirectory(page)}`),
   });
+  // Shipped releases embed these files from `/latest/` directly, and an image
+  // cannot follow a redirect page, so they are the one copy kept under it.
+  for (const asset of legacyDocsAssets) {
+    await copyIfExists(
+      path.join(publishedDirectory, line, ...asset.path.split("/")),
+      path.join(publishedDirectory, "latest", ...asset.path.split("/")),
+    );
+  }
 }
 
 /**

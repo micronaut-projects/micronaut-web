@@ -248,6 +248,7 @@ test("generated docs and guides dynamic route files use surface guards", async (
     ["src/pages/docs/[slug].astro", "shouldBuildDocsRoutes"],
     ["src/pages/docs/[searchIndex].json.ts", "shouldBuildDocsRoutes"],
     ["src/pages/docs/assets/[...path].ts", "shouldBuildDocsRoutes"],
+    ["src/pages/docs/img/[asset].ts", "shouldBuildDocsRoutes"],
     ["src/pages/guides/[slug].astro", "shouldBuildGuidesRoutes"],
     ["src/pages/guides/[slug].html.ts", "shouldBuildGuidesRoutes"],
     ["src/pages/guides/[download].zip.ts", "shouldBuildGuidesRoutes"],
@@ -295,6 +296,11 @@ test("docs pruning publishes docs at the repository root", async (t) => {
     true,
   );
   assert.equal(await exists(path.join(dist, "latest.html")), true);
+  // Shipped Micronaut releases link this logo from generated reports.
+  assert.equal(
+    await exists(path.join(dist, "latest", "img", "micronaut-logo-white.svg")),
+    true,
+  );
   assert.equal(await exists(path.join(dist, "robots.txt")), true);
   assert.equal(await exists(path.join(dist, "sitemap-index.xml")), true);
   assert.equal(await exists(path.join(dist, "sitemap-0.xml")), true);
@@ -1030,6 +1036,7 @@ test("/latest redirects to the published line instead of copying it", async (t) 
       "Micronaut Core docs",
     ),
   );
+  await writeTextFile(dist, "5.1.x/img/micronaut-logo-white.svg", "<svg/>");
 
   await publishDocsSurface({
     distDirectory: dist,
@@ -1075,6 +1082,37 @@ test("/latest redirects to the published line instead of copying it", async (t) 
     "utf8",
   );
   assert.match(lineIndex, /href="\/micronaut-docs-v2\/5\.1\.x\/core\/"/);
+
+  // Except the files shipped releases embed from /latest, which an image
+  // request cannot reach through a redirect page.
+  assert.equal(
+    await fs.readFile(
+      path.join(published, "latest", "img", "micronaut-logo-white.svg"),
+      "utf8",
+    ),
+    "<svg/>",
+  );
+});
+
+test("legacy docs assets come from files in the repository", async () => {
+  const { legacyDocsAssets } = await import(
+    pathToFileURL(
+      path.join(projectDirectory, "src", "lib", "legacy-docs-assets.ts"),
+    ).href
+  );
+  assert.ok(
+    legacyDocsAssets.some(
+      (asset: { path: string }) =>
+        asset.path === "img/micronaut-logo-white.svg",
+    ),
+  );
+  for (const asset of legacyDocsAssets as Array<{ source: string }>) {
+    assert.match(
+      await fs.readFile(path.join(projectDirectory, asset.source), "utf8"),
+      /<svg\b/,
+      asset.source,
+    );
+  }
 });
 
 test("/snapshot enters the snapshot Pages site instead of copying it", async (t) => {
@@ -1564,6 +1602,7 @@ async function fakeDist(t: TestContext) {
     "docs/core/index.html",
     "docs/assets/core/docs/img/diagram.svg",
     "docs/search-index.json",
+    "docs/img/micronaut-logo-white.svg",
     "guides/index.html",
     "guides/micronaut-http-client/index.html",
     "guides/assets/micronaut-http-client/images/client.png",
