@@ -13,6 +13,8 @@ import {
   saveProgrammingLanguagePreference,
   type ProgrammingLanguage,
 } from "@/lib/programming-language-preference";
+import { readBuildToolCookiePreference } from "@/lib/build-tool-preference";
+import { resolveGuideVariantPreference } from "@/lib/guide-variant-resolver";
 
 function guideVariantLinks() {
   return Array.from(
@@ -76,25 +78,23 @@ document.addEventListener("click", (event) => {
   }
 });
 
-// When the global language selector changes, update the guide language
-// preference while preserving the existing build-tool choice.
-// Python keeps its existing Pyronaut build-tool pairing through the same
-// preference update path.
+// When the global language changes (header menu, docs tab, guide picker),
+// update the guide preference, keeping the build tool where it pairs with the
+// new language: Python takes Pyronaut, the JVM languages Gradle or Maven.
 window.addEventListener(PROGRAMMING_LANGUAGE_EVENT, (event) => {
   const detail = (event as CustomEvent<{ language?: ProgrammingLanguage }>)
     .detail;
   if (!isProgrammingLanguage(detail?.language)) {
     return;
   }
-  const existing = readGuideVariantPreference();
-  const language = detail.language;
-  const currentBuildTool = existing?.buildTool ?? "gradle";
-  saveGuideVariantPreference(
-    normalizeGuidePreference({
-      language,
-      buildTool: currentBuildTool,
-    }),
-  );
+  const next = resolveGuideVariantPreference({
+    stored: readGuideVariantPreference(),
+    cookieLanguage: detail.language,
+    cookieBuildTool: readBuildToolCookiePreference(),
+  });
+  if (next) {
+    saveGuideVariantPreference(normalizeGuidePreference(next));
+  }
 });
 
 window.addEventListener("micronaut-web-build-tool-change", (event) => {
@@ -107,7 +107,11 @@ window.addEventListener("micronaut-web-build-tool-change", (event) => {
   if (existing?.buildTool === detail.buildTool) {
     return;
   }
-  const currentLanguage = existing?.language ?? "java";
+  // Gradle and Maven do not build the Python variants.
+  const currentLanguage =
+    !existing?.language || existing.language === "python"
+      ? "java"
+      : existing.language;
   saveGuideVariantPreference(
     normalizeGuidePreference({
       language: currentLanguage,

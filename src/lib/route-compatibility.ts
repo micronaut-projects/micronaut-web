@@ -1,3 +1,8 @@
+import {
+  matchGuideVariant,
+  resolveGuideVariantPreference,
+} from "./guide-variant-resolver.ts";
+
 export type ProductionSurface = "main" | "docs" | "guides" | "assets";
 
 export type RouteCompatibilityEntry = {
@@ -219,12 +224,12 @@ export type GuideRedirectVariant = {
 };
 
 /**
- * A guide's language-neutral URL opens the variant for the reader's saved
- * preference, the way the guides index "Read" links do: the guide preference
- * (`micronaut-guides-variant-preference`), overridden by the shared language
- * and build-tool cookies unless it is Python/Pyronaut, which those cookies do
- * not pair; `?lang=`/`?build=` win for a shared link. Exact match first, then
- * language only, as `matchGuideVariant` does; otherwise the default variant.
+ * A guide's language-neutral URL opens the variant for the reader's
+ * preference, the way the guides index "Read" links do. The stub has no
+ * bundle, so it embeds the source of the same `resolveGuideVariantPreference`
+ * and `matchGuideVariant` the guide pickers use, fed from `?lang=`/`?build=`,
+ * the shared cookies and the guides-origin preference; without a match it
+ * opens the build-time default variant.
  */
 function preferredGuideVariantExpression(
   destination: string,
@@ -234,7 +239,21 @@ function preferredGuideVariantExpression(
     "<",
     "\\u003c",
   );
-  return `(()=>{const r=${data};try{const c=(n)=>{for(const p of document.cookie.split(";")){const i=p.indexOf("=");if(p.slice(0,i).trim()===n)return p.slice(i+1).trim()}};const q=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.getItem("micronaut-guides-variant-preference")||"{}")||{}}catch{}const py=s.language==="python";const l=q.get("lang")||(py?s.language:c("micronaut-code-language")||s.language);const b=q.get("build")||(py?s.buildTool:c("micronaut-build-tool")||s.buildTool);const m=r.variants.find((v)=>v.language===l&&v.buildTool===b)||r.variants.find((v)=>v.language===l);return m?m.destination:r.destination}catch{return r.destination}})()`;
+  return [
+    "(()=>{",
+    `const r=${data};`,
+    "try{",
+    `const resolve=${resolveGuideVariantPreference.toString()};`,
+    `const match=${matchGuideVariant.toString()};`,
+    'const c=(n)=>{for(const p of document.cookie.split(";")){const i=p.indexOf("=");if(p.slice(0,i).trim()===n)return p.slice(i+1).trim()}};',
+    'const q=new URLSearchParams(location.search);const v=(n)=>(q.get(n)||"").trim().toLowerCase()||undefined;',
+    'let s;try{s=JSON.parse(localStorage.getItem("micronaut-guides-variant-preference")||"null")||undefined}catch{}',
+    'const p=resolve({query:{language:v("lang"),buildTool:v("build")},stored:s,cookieLanguage:c("micronaut-code-language"),cookieBuildTool:c("micronaut-build-tool")});',
+    "const m=p&&match(r.variants,p);",
+    "return m?m.destination:r.destination",
+    "}catch{return r.destination}",
+    "})()",
+  ].join("");
 }
 
 export function preservingClientRedirect(
