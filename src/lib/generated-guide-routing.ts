@@ -63,6 +63,14 @@ export function guideOverviewPath(guide: GeneratedGuide, root = "/latest") {
     : guidePagePath(guide.overviewFile, root);
 }
 
+/**
+ * The guide's language-neutral URL. Its page redirects to the variant for the
+ * reader's preference when followed, so a link to it never goes stale.
+ */
+export function guideNeutralPath(guide: GeneratedGuide, root = "/latest") {
+  return guidePagePath(guide.overviewFile, root);
+}
+
 export function preferredGuideOption(guide: GeneratedGuide) {
   return (
     guide.options.find(
