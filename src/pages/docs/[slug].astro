@@ -25,6 +25,7 @@ import {
   withBasePath,
   withSurfacePath,
 } from "@/lib/base-path";
+import { docsProjectExternalUrl } from "@/lib/content-catalog";
 import {
   docsCatalogProject,
   loadDocsProjectCatalog,
@@ -44,15 +45,22 @@ export async function getStaticPaths() {
     return [];
   }
   const docsProjectCatalog = await loadDocsProjectCatalog();
-  return docsProjectCatalog.projects.map((project) => ({
-    params: { slug: project.slug },
-  }));
+  // A project whose guide is published elsewhere gets no placeholder page:
+  // every link to it already opens the published guide.
+  return docsProjectCatalog.projects
+    .filter((project) => !docsProjectExternalUrl(project))
+    .map((project) => ({
+      params: { slug: project.slug },
+    }));
 }
 
 const docsProjectCatalog = await loadDocsProjectCatalog();
 const project = docsCatalogProject(docsProjectCatalog, Astro.params.slug!);
 if (!project) {
   return Astro.redirect(withBasePath("/docs/"));
+}
+if (project.externalUrl) {
+  return Astro.redirect(project.externalUrl);
 }
 
 /**

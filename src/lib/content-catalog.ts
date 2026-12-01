@@ -98,16 +98,31 @@ export type BlogSearchPost = {
 export function docsProjectFromCatalog(
   project: DocsCatalogProject,
 ): DocsProject {
+  const externalUrl = docsProjectExternalUrl(project);
   return {
     ...project,
-    ...(project.slug === "platform"
-      ? { externalUrl: micronautPlatformGuideUrl() }
-      : {}),
-    href: `/docs/${project.slug}/`,
-    sections: docsProjectSections(project),
+    ...(externalUrl ? { externalUrl } : {}),
+    // A project whose guide is published elsewhere has no page on this site,
+    // so everything that links it (cards, sidebar, both search indexes) opens
+    // the published guide, and there are no local sections to point into.
+    href: externalUrl || `/docs/${project.slug}/`,
+    sections: externalUrl ? [] : docsProjectSections(project),
     references: docsProjectReferences(project),
     searchTerms: docsProjectSearchTerms(project),
   };
+}
+
+/**
+ * The published guide a project links to instead of a page on this site, or
+ * `undefined` when this site renders the project's docs itself.
+ */
+export function docsProjectExternalUrl(
+  project: Pick<DocsCatalogProject, "slug" | "externalUrl">,
+): string | undefined {
+  if (project.slug === "platform") {
+    return micronautPlatformGuideUrl();
+  }
+  return project.externalUrl || undefined;
 }
 
 function micronautPlatformGuideUrl() {

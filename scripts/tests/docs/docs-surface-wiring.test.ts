@@ -30,6 +30,33 @@ test("module documentation references do not link to legacy guides", async () =>
   assert.match(references, /label: "Repository"/);
 });
 
+test("externally published projects get no placeholder docs page or local sidebar link", async (): Promise<void> => {
+  const [projectPage, sidebar] = await Promise.all([
+    fs.readFile(
+      path.join(projectDirectory, "src", "pages", "docs", "[slug].astro"),
+      "utf8",
+    ),
+    fs.readFile(
+      path.join(
+        projectDirectory,
+        "src",
+        "components",
+        "web",
+        "docs-sidebar-content.astro",
+      ),
+      "utf8",
+    ),
+  ]);
+
+  // Pages left out of getStaticPaths are also left out of the sitemap.
+  assert.match(
+    projectPage,
+    /\.filter\(\(project\) => !docsProjectExternalUrl\(project\)\)/,
+  );
+  assert.match(projectPage, /Astro\.redirect\(project\.externalUrl\)/);
+  assert.match(sidebar, /\.map\(docsProjectFromCatalog\)/);
+});
+
 test("generated docs are prepared before Astro dev and build", async (): Promise<void> => {
   const packageJson = JSON.parse(
     await fs.readFile(path.join(projectDirectory, "package.json"), "utf8"),

@@ -4,9 +4,11 @@ import path from "node:path";
 import { describe, test } from "node:test";
 
 import {
+  docsProjectFromCatalog,
   guideSearchItems,
   searchItems,
   type DocsProject,
+  type DocsProjectCatalog,
 } from "../../../src/lib/content-catalog.ts";
 import type { GeneratedGuide } from "../../../src/lib/generated-guide-routing.ts";
 import { projectDirectory } from "../support/paths.ts";
@@ -146,5 +148,55 @@ describe("site search catalog", () => {
     );
     assert.match(layout, /data-guides-manifest-url=\{guidesManifestUrl\}/);
     assert.match(dialog, /guideSearchItems/);
+  });
+
+  test("opens externally published guides instead of placeholder pages", async () => {
+    const catalog = JSON.parse(
+      await fs.readFile(
+        path.join(
+          projectDirectory,
+          "src",
+          "data",
+          "docs-projects.fixture.json",
+        ),
+        "utf8",
+      ),
+    ) as DocsProjectCatalog;
+    const docsProjects = catalog.projects.map(docsProjectFromCatalog);
+    const items = searchItems({ projects: docsProjects, posts: [] });
+    const external = docsProjects.filter((project) => project.externalUrl);
+
+    assert.deepEqual(
+      items
+        .filter((item) => item.kind === "Project" && item.title === "Pyronaut")
+        .map((item) => item.href),
+      ["https://pyronaut.io/docs/"],
+    );
+    assert.ok(external.some((project) => project.slug === "pyronaut"));
+    assert.ok(external.some((project) => project.slug === "platform"));
+    for (const project of external) {
+      assert.equal(project.href, project.externalUrl);
+      assert.deepEqual(project.sections, []);
+      assert.ok(
+        items.some(
+          (item) =>
+            item.kind === "Project" && item.href === project.externalUrl,
+        ),
+        `${project.slug} opens ${project.externalUrl}`,
+      );
+      assert.deepEqual(
+        items.filter(
+          (item) =>
+            item.kind === "Section" &&
+            item.title.startsWith(`${project.displayName}:`),
+        ),
+        [],
+        `${project.slug} has no synthetic section results`,
+      );
+      assert.ok(
+        !items.some((item) => item.href.startsWith(`/docs/${project.slug}/`)),
+        `${project.slug} has no /docs/${project.slug}/ results`,
+      );
+    }
   });
 });
