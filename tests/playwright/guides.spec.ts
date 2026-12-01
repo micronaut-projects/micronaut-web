@@ -5,6 +5,15 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import {
+  openCodeLanguageMenu,
+  openSiteHeaderControl,
+  useLocalSiteHeaderShell,
+} from "./site-header";
+
+test.beforeEach(async ({ page }) => {
+  await useLocalSiteHeaderShell(page);
+});
 
 const httpClientGuideTitle = "Micronaut HTTP Client";
 const generatedGuidePages = [
@@ -149,20 +158,13 @@ test("top search finds a guide from the published guides manifest", async ({
   page,
 }) => {
   await page.goto(appPath("/guides/"));
-  // The search button is inert until the header island hydrates, and a click
-  // that lands before then opens nothing.
-  const headerIsland = page.locator(
-    'astro-island[component-export="SiteHeader"]',
-  );
-  await expect
-    .poll(() =>
-      headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
-    )
-    .toBe(true);
-  await page.getByRole("button", { name: "Search Micronaut" }).click();
-
+  // The search button is inert until the header is interactive (the island in
+  // development, the remote shell in a standalone build).
   const dialog = page.getByRole("dialog", { name: "Search Micronaut" });
-  await expect(dialog).toBeVisible();
+  await openSiteHeaderControl(
+    page.getByRole("button", { name: "Search Micronaut" }),
+    dialog,
+  );
   // The site index this dialog also reads carries no guides, so a guide only
   // shows up when the guides manifest is loaded alongside it.
   await dialog
@@ -174,8 +176,12 @@ test("top search finds a guide from the published guides manifest", async ({
   await expect(result).toBeVisible();
   await result.click();
 
+  // A standalone build's shell links the guides site it is configured for,
+  // not this preview's origin and base.
   await expect(page).toHaveURL(
-    guideUrlPattern("micronaut-data-jdbc-repository-gradle-java"),
+    isStaticPreview()
+      ? /\/micronaut-data-jdbc-repository-gradle-java\/$/
+      : guideUrlPattern("micronaut-data-jdbc-repository-gradle-java"),
   );
 });
 
@@ -628,17 +634,9 @@ test("the header language menu opens guides in the chosen language", async ({
   await expect(page).toHaveURL(
     guideUrlPattern("creating-your-first-micronaut-app-gradle-java"),
   );
-  const headerIsland = page.locator(
-    'astro-island[component-export="SiteHeader"]',
-  );
-  await expect
-    .poll(() =>
-      headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
-    )
-    .toBe(true);
 
   // Choosing a language in the header opens this guide's variant for it.
-  await page.getByRole("button", { name: /^Code examples language:/ }).click();
+  await openCodeLanguageMenu(page);
   await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
   await expect(page).toHaveURL(
     guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
@@ -648,6 +646,95 @@ test("the header language menu opens guides in the chosen language", async ({
   await page.goto(appPath("/guides/micronaut-http-client/"));
   await expect(page).toHaveURL(
     guideUrlPattern("micronaut-http-client-gradle-kotlin"),
+  );
+
+  expect(failures).toEqual([]);
+});
+
+test("choosing a language in the header replaces a shared link's lang query", async ({
+  page,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  await page.goto(
+    appPath(
+      "/guides/creating-your-first-micronaut-app-gradle-java/?lang=java&ref=share#writing-the-application",
+    ),
+  );
+  await openCodeLanguageMenu(page);
+  await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
+
+  // The Kotlin variant keeps the unrelated parameter and the fragment, and
+  // stays on Kotlin instead of following the stale ?lang=java back.
+  await expect(page).toHaveURL(
+    /creating-your-first-micronaut-app-gradle-kotlin\/\?ref=share#writing-the-application$/,
+  );
+  await page.waitForLoadState("load");
+  await expect(page).toHaveURL(
+    /creating-your-first-micronaut-app-gradle-kotlin\/\?ref=share#writing-the-application$/,
+  );
+
+  expect(failures).toEqual([]);
+});
+
+test("a language chosen on another surface replaces a saved Python guide choice", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  // Python/Pyronaut saved from the guides picker.
+  await page.goto(appPath("/guides/"));
+  const guidePickerIsland = page.locator(
+    'astro-island[component-export="GuideVariantPreferencePicker"]',
+  );
+  await expect
+    .poll(() => guidePickerIsland.evaluate((el) => !el.hasAttribute("ssr")))
+    .toBe(true);
+  await page
+    .getByRole("group", { name: "Preferred guide language" })
+    .getByRole("button", { name: "Python" })
+    .click();
+  await expect(
+    page
+      .getByRole("group", { name: "Preferred guide build tool" })
+      .getByRole("button", { name: "Pyronaut" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // Kotlin chosen later on the main site or docs, which only share the
+  // language cookie with the guides origin.
+  await context.addCookies([
+    {
+      name: "micronaut-code-language",
+      value: "kotlin",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.goto(appPath("/guides/creating-your-first-micronaut-app/"));
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
+  );
+  await expect(
+    page
+      .getByRole("group", { name: "Preferred guide language" })
+      .getByRole("button", { name: "Kotlin" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // A lone build-tool choice completes with Java.
+  await context.clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await context.addCookies([
+    {
+      name: "micronaut-build-tool",
+      value: "maven",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.goto(appPath("/guides/creating-your-first-micronaut-app/"));
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-maven-java"),
   );
 
   expect(failures).toEqual([]);

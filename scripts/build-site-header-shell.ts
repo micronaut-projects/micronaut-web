@@ -9,6 +9,7 @@ import {
   resolveDeploymentSettings,
   type DeploySurface,
 } from "../src/lib/deployment-defaults.ts";
+import { parseArgs, stringArg } from "./shared/cli.ts";
 
 const projectDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,8 +17,14 @@ const projectDirectory = path.resolve(
 );
 const deploySurface = (process.env.MICRONAUT_DEPLOY_SURFACE ||
   "all") as DeploySurface;
+// `--out-dir` builds the shell for any surface into that directory. The docs
+// and guides static previews use it to serve this commit's header shell in
+// place of the one deployed with the main site.
+const outDir = stringArg(parseArgs(process.argv.slice(2)).outDir);
 
-if (deploySurface === "all" || deploySurface === "main") {
+if (outDir) {
+  await buildSiteHeaderShell(path.resolve(projectDirectory, outDir));
+} else if (deploySurface === "all" || deploySurface === "main") {
   await buildSiteHeaderShell();
 } else {
   console.log(
@@ -25,8 +32,9 @@ if (deploySurface === "all" || deploySurface === "main") {
   );
 }
 
-async function buildSiteHeaderShell(): Promise<void> {
-  const distDirectory = path.join(projectDirectory, "dist", "shell");
+async function buildSiteHeaderShell(
+  distDirectory = path.join(projectDirectory, "dist", "shell"),
+): Promise<void> {
   await fs.mkdir(distDirectory, { recursive: true });
 
   await build({

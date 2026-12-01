@@ -5,6 +5,11 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { openCodeLanguageMenu, useLocalSiteHeaderShell } from "./site-header";
+
+test.beforeEach(async ({ page }) => {
+  await useLocalSiteHeaderShell(page);
+});
 
 const docsProjects = [
   {
@@ -454,9 +459,11 @@ test("docs page renders related latest guides from the guides manifest", async (
       name: "Access a database with Micronaut Data JDBC",
     })
     .first();
+  // The language-neutral URL, so the reader's language when following the
+  // link picks the variant.
   await expect(guideLink).toHaveAttribute(
     "href",
-    relatedGuideHrefPattern("micronaut-data-jdbc-repository-gradle-java.html"),
+    relatedGuideHrefPattern("micronaut-data-jdbc-repository.html"),
   );
 
   expect(failures).toEqual([]);
@@ -811,13 +818,12 @@ test("choosing Kotlin in the header language menu keeps docs snippets on Kotlin"
   });
 
   await page.goto(appPath("/docs/serde/"));
-  await expectSiteHeaderHydrated(page);
   await expect(languageMenu).toHaveAccessibleName(
     "Code examples language: Java",
   );
   await expect(kotlinTab).toHaveAttribute("aria-selected", "false");
 
-  await languageMenu.click();
+  await openCodeLanguageMenu(page);
   await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
 
   // The open page switches at once, and the choice is a shared cookie.
@@ -849,18 +855,6 @@ test("choosing Kotlin in the header language menu keeps docs snippets on Kotlin"
 
   expect(failures).toEqual([]);
 });
-
-async function expectSiteHeaderHydrated(page: Page): Promise<void> {
-  // The header menu is inert until the header island hydrates.
-  const headerIsland = page.locator(
-    'astro-island[component-export="SiteHeader"]',
-  );
-  await expect
-    .poll(() =>
-      headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
-    )
-    .toBe(true);
-}
 
 function collectBrowserFailures(page: Page) {
   const failures: string[] = [];
