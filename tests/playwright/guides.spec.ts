@@ -619,6 +619,40 @@ test("language preference persists after page refresh when set via Guides picker
   expect(failures).toEqual([]);
 });
 
+test("the header language menu opens guides in the chosen language", async ({
+  page,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  await page.goto(appPath("/guides/creating-your-first-micronaut-app/"));
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-java"),
+  );
+  const headerIsland = page.locator(
+    'astro-island[component-export="SiteHeader"]',
+  );
+  await expect
+    .poll(() =>
+      headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
+    )
+    .toBe(true);
+
+  // Choosing a language in the header opens this guide's variant for it.
+  await page.getByRole("button", { name: /^Code examples language:/ }).click();
+  await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
+  );
+
+  // A guide's language-neutral link now opens its Kotlin variant.
+  await page.goto(appPath("/guides/micronaut-http-client/"));
+  await expect(page).toHaveURL(
+    guideUrlPattern("micronaut-http-client-gradle-kotlin"),
+  );
+
+  expect(failures).toEqual([]);
+});
+
 async function expectGuideCallouts(
   content: Locator,
   expectedCallouts: string[][],

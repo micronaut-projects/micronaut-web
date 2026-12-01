@@ -132,6 +132,15 @@ const overviewDestination =
         })(),
       )
     : undefined;
+// The redirect picks the reader's preferred variant in the browser.
+const overviewVariants =
+  props.kind === "overview"
+    ? props.guide.options.map((option) => ({
+        language: option.language,
+        buildTool: option.buildTool,
+        destination: withBasePath(guideOptionPath(option, GUIDES_ROOT)),
+      }))
+    : undefined;
 
 let fragmentHtml: string | undefined;
 let configurationProperties: Record<string, ConfigurationPropertyHint> = {};
@@ -221,7 +230,11 @@ function buildGuidePageIndexSections(
 {
   props.kind === "overview" && overviewDestination && (
     <Fragment
-      set:html={clientRedirectDocument(overviewDestination, props.guide.title)}
+      set:html={clientRedirectDocument(
+        overviewDestination,
+        props.guide.title,
+        overviewVariants,
+      )}
     />
   )
 }

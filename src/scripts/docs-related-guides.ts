@@ -6,6 +6,10 @@ import {
   type GeneratedGuide,
   type GeneratedGuidesManifest,
 } from "@/lib/generated-guide-routing";
+import {
+  matchGuideVariant,
+  readGuideVariantPreference,
+} from "@/lib/guide-variant-preference";
 
 for (const section of document.querySelectorAll<HTMLElement>(
   "[data-docs-related-guides]",
@@ -88,7 +92,11 @@ function render(section: HTMLElement, guides: GeneratedGuide[]) {
 }
 
 function populateCard(item: HTMLElement, guide: GeneratedGuide) {
-  const option = preferredGuideOption(guide);
+  // The reader's saved language/build tool, else the build-time default.
+  const preference = readGuideVariantPreference();
+  const option =
+    (preference && matchGuideVariant(guide.options, preference)) ||
+    preferredGuideOption(guide);
   const href = withSurfacePath(
     "guides",
     option
