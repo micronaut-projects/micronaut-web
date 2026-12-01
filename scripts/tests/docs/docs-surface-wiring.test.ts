@@ -335,7 +335,7 @@ test("docs project catalog leads the landing page with the most popular projects
     catalog.categories.find(
       (category: any): boolean => category.slug === "core",
     )?.projectSlugs,
-    ["core", "http", "security"],
+    ["core", "http", "security", "pyronaut"],
   );
   assert.deepEqual(
     catalog.categories

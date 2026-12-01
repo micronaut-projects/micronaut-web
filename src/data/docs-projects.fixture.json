@@ -1,7 +1,7 @@
 {
   "source": "micronaut-projects/micronaut-platform gradle/libs.versions.toml plus checked-in docs metadata",
   "publishedSource": "https://github.com/micronaut-projects/micronaut-platform/blob/master/gradle/libs.versions.toml",
-  "projectCount": 75,
+  "projectCount": 76,
   "categories": [
     {
       "slug": "most-popular",
@@ -20,11 +20,12 @@
       "slug": "core",
       "name": "Core",
       "icon": "atom",
-      "description": "Core framework runtime, dependency injection, configuration, native-image, and security support.",
+      "description": "Core framework runtime, dependency injection, configuration, native-image, security, and Python support.",
       "projectSlugs": [
         "core",
         "http",
-        "security"
+        "security",
+        "pyronaut"
       ]
     },
     {
@@ -863,6 +864,29 @@
       ],
       "shortDescription": "Security solution",
       "longDescription": "Micronaut Security provides authentication and authorization with tokens, sessions, OAuth, OpenID Connect, LDAP, intercept rules, endpoint protection, and events while keeping policies configurable, explicit, and testable across services and environments."
+    },
+    {
+      "slug": "pyronaut",
+      "documentationOnly": true,
+      "displayName": "Pyronaut",
+      "shortName": "Pyronaut",
+      "projectKey": "pyronaut",
+      "module": "io.micronaut.pyronaut:micronaut-pyronaut",
+      "repositoryName": "pyronaut",
+      "repositoryUrl": "https://github.com/micronaut-projects/pyronaut.git",
+      "publishedGuideUrl": "https://pyronaut.io/docs/",
+      "externalUrl": "https://pyronaut.io/docs/",
+      "branch": "0.1.x",
+      "submodulePath": "repos/pyronaut",
+      "platformVersionKey": "managed-micronaut-pyronaut",
+      "version": "",
+      "icon": "brand:python",
+      "primaryCategory": "core",
+      "categorySlugs": [
+        "core"
+      ],
+      "shortDescription": "Micronaut for Python applications",
+      "longDescription": "Pyronaut is a high-performance Python application platform built on GraalVM and Micronaut, bringing HTTP routing, dependency injection, configuration, validation, serialization, testing, and access to Java libraries to Python code."
     },
     {
       "slug": "views",

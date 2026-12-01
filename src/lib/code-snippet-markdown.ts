@@ -18,6 +18,7 @@ const supportedCodeSnippetLanguages = new Set<CodeSnippetLanguage>([
   "kotlin",
   "maven",
   "python",
+  "scala",
   "text",
 ]);
 const codeSnippetLanguageAliases: Record<string, CodeSnippetLanguage> = {

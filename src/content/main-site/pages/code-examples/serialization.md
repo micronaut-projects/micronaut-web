@@ -104,3 +104,72 @@ class BookController {
 // $ curl localhost:8080/books/featured
 // {"name":"Micronaut in Action","pages":320,"publisher":"Manning","country":"USA"}
 ```
+
+```scala
+import com.fasterxml.jackson.annotation.*
+import io.micronaut.http.annotation.*
+import io.micronaut.serde.annotation.Serdeable
+
+@Serdeable
+case class Publisher(publisher: String, country: String)
+
+@Serdeable
+case class Book(
+    @JsonProperty(value = "name") title: String,
+    pages: Int,
+    @JsonUnwrapped publishedBy: Publisher,
+    @JsonIgnore draftNotes: Option[String] = None
+)
+
+@Controller("/books")
+class BookController:
+
+  @Get("/featured")
+  def featured(): Book = Book(
+    "Micronaut in Action", 320,
+    Publisher("Manning", "USA"), Some("draft")
+  )
+
+// $ curl localhost:8080/books/featured
+// {"name":"Micronaut in Action","pages":320,"publisher":"Manning","country":"USA"}
+```
+
+```python
+from dataclasses import dataclass
+from typing import Annotated
+
+from com.fasterxml.jackson.annotation import JsonIgnore, JsonProperty, JsonUnwrapped
+from micronaut.http.annotation import Controller, Get
+from micronaut.serde.annotation import Serdeable
+
+
+@Serdeable
+@dataclass
+class Publisher:
+    publisher: str
+    country: str
+
+
+@Serdeable
+@dataclass
+class Book:
+    title: Annotated[str, JsonProperty("name")]
+    pages: int
+    published_by: Annotated[Publisher, JsonUnwrapped]
+    draft_notes: Annotated[str | None, JsonIgnore] = None
+
+
+@Controller("/books")
+class BookController:
+
+    @Get("/featured")
+    def featured(self) -> Book:
+        return Book(
+            "Micronaut in Action", 320,
+            Publisher("Manning", "USA"), "draft",
+        )
+
+
+# $ curl localhost:8080/books/featured
+# {"name":"Micronaut in Action","pages":320,"publisher":"Manning","country":"USA"}
+```
