@@ -3,6 +3,13 @@ import path from "node:path";
 
 import { micronautExtensionRegistry } from "../asciidoc/extensions/index.ts";
 import { renderAsciiDoc } from "../asciidoc/rendering.ts";
+import { isMavenSiteDescriptor } from "./docs-source.ts";
+import {
+  mavenSiteAsciidocDirectory,
+  mavenSiteAttributes,
+  readMavenSiteNavigation,
+  rewriteMavenSiteLinks,
+} from "./maven-site.ts";
 import { optimizeImages } from "../shared/generated-html.ts";
 import { attribute, html } from "../shared/html.ts";
 import {
@@ -73,9 +80,13 @@ export async function renderProject(
       sourceDocsDirectory,
       projectProperties,
     ),
-    ...(project.docsSourceFile
-      ? await singleDocumentAttributes(submoduleDirectory, projectProperties)
-      : {}),
+    ...(isMavenSiteDescriptor(project.docsSourceFile)
+      ? await mavenSiteAttributes(
+          path.join(submoduleDirectory, project.docsSourceFile!),
+        )
+      : project.docsSourceFile
+        ? await singleDocumentAttributes(submoduleDirectory, projectProperties)
+        : {}),
   };
   const context = {
     project,
@@ -98,6 +109,8 @@ export async function renderProject(
     for (const node of toc.children) {
       content += await renderNode(asciidoctor, context, node);
     }
+  } else if (isMavenSiteDescriptor(project.docsSourceFile)) {
+    content += await renderMavenSite(asciidoctor, context);
   } else {
     content += await renderSingleDocument(asciidoctor, context);
   }
@@ -186,6 +199,118 @@ async function renderSingleDocument(
   return content;
 }
 
+/**
+ * A Maven site is several pages listed by its `site.xml`, so the descriptor
+ * stands in for a table of contents: each menu becomes a numbered chapter and
+ * each page in it a numbered section, in the site's navigation order. Pages
+ * written in AsciiDoc render here; the ones Maven generates from the plugin
+ * descriptor, such as the goal reference, are linked on the published site
+ * rather than reimplemented. Links between pages follow them onto this page.
+ */
+async function renderMavenSite(
+  asciidoctor: typeof import("@asciidoctor/core"),
+  context: DocsRenderContext,
+): Promise<string> {
+  const { project, claimedIds } = context;
+  const descriptorFile = project.docsSourceFile!;
+  const siteDescriptor = path.join(context.submoduleDirectory, descriptorFile);
+  const asciidocDirectory = mavenSiteAsciidocDirectory(siteDescriptor);
+  const sourceDirectory = path.posix.join(
+    path.posix.dirname(descriptorFile),
+    "asciidoc",
+  );
+  const publishedSiteUrl = project.publishedGuideUrl || "";
+  const menus = await readMavenSiteNavigation(siteDescriptor);
+  const pages = menus.flatMap((menu) => menu.pages);
+
+  // Every section id is claimed before any page renders, so a content heading
+  // can never take one and a link to a later page already knows its target.
+  const menuIds = menus.map((menu) =>
+    claimId(sectionSlug(menu.title), project.slug, claimedIds),
+  );
+  const pageIds = new Map<string, string>();
+  for (const page of pages) {
+    if (!pageIds.has(page.href)) {
+      pageIds.set(
+        page.href,
+        claimId(sectionSlug(page.title), project.slug, claimedIds),
+      );
+    }
+  }
+  // Only pages rendered here are link targets on this page; a link to a
+  // generated page keeps pointing at the published site.
+  const renderedPageIds = new Map(
+    [...pageIds].filter(([href]) =>
+      pages.some((page) => page.href === href && page.sourceFile),
+    ),
+  );
+
+  let content = "";
+  for (const [menuIndex, menu] of menus.entries()) {
+    content += `${sectionHeading({
+      headingLevel: 1,
+      number: String(menuIndex + 1),
+      sectionId: menuIds[menuIndex],
+      titleHtml: html(menu.title),
+    })}\n`;
+    for (const [pageIndex, page] of menu.pages.entries()) {
+      const sourcePath = page.sourceFile
+        ? path.posix.join(sourceDirectory, page.sourceFile)
+        : undefined;
+      const heading = sectionHeading({
+        editUrl: sourcePath
+          ? sourceDocsEditUrl(project, sourcePath)
+          : undefined,
+        headingLevel: 2,
+        number: `${menuIndex + 1}.${pageIndex + 1}`,
+        sectionId: pageIds.get(page.href)!,
+        titleHtml: html(page.title),
+      });
+      const body =
+        page.sourceFile && sourcePath
+          ? rewriteMavenSiteLinks(
+              await convertSource(
+                asciidoctor,
+                context,
+                await fs.readFile(
+                  path.join(asciidocDirectory, page.sourceFile),
+                  "utf8",
+                ),
+                sourcePath,
+              ),
+              page,
+              renderedPageIds,
+              publishedSiteUrl,
+            )
+          : generatedMavenSitePage(page, publishedSiteUrl);
+      content += `${heading}\n${uniquifyIds(body, project.slug, claimedIds)}\n`;
+    }
+  }
+  return content;
+}
+
+// Maven writes these pages from the plugin's goal descriptors when it builds
+// the site, so there is no source here to render: the published page stays the
+// reference, and this section points at it from its place in the navigation.
+function generatedMavenSitePage(
+  page: { title: string; href: string },
+  publishedSiteUrl: string,
+): string {
+  const href = `${publishedSiteUrl.replace(/\/+$/, "")}/${page.href}`;
+  return `<div class="paragraph">
+<p>Maven generates this reference from the plugin's goal descriptors when it builds the plugin site. Read <a href="${attribute(href)}">${html(page.title)}</a> on the published Micronaut Maven Plugin site.</p>
+</div>`;
+}
+
+function sectionSlug(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "section"
+  );
+}
+
 // The heading Asciidoctor renders for a top-level section, which the page
 // heading with its number and contribute link replaces.
 function documentSectionHeading(
@@ -259,20 +384,24 @@ function sectionHeading({
   sectionId,
   titleHtml,
 }: {
-  editUrl: string;
+  /** Omitted for a section with no source of its own to improve. */
+  editUrl?: string;
   headingLevel: number;
   number: string;
   sectionId: string;
   titleHtml: string;
 }): string {
   const id = attribute(sectionId);
-  return `<div class="guide-section-heading">
-    <h${headingLevel} id="${id}"><a class="anchor" href="#${id}"></a>${html(number)} ${titleHtml}</h${headingLevel}>
+  const contributeButton = editUrl
+    ? `
     <a class="contribute-btn" href="${attribute(editUrl)}" title="Improve this doc" aria-label="Improve this doc">
         <svg class="button-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 20h9"></path>
             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
         </svg>
-    </a>
+    </a>`
+    : "";
+  return `<div class="guide-section-heading">
+    <h${headingLevel} id="${id}"><a class="anchor" href="#${id}"></a>${html(number)} ${titleHtml}</h${headingLevel}>${contributeButton}
 </div>`;
 }

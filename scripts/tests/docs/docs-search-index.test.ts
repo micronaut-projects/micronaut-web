@@ -3,8 +3,28 @@ import test from "node:test";
 
 import {
   buildDocsSearchIndex,
+  configurationReferenceUrl,
   extractGeneratedDocSearchItems,
+  projectReferenceLinks,
 } from "../../docs/search-index.ts";
+
+test("a Maven site project links the javadoc its site publishes", (): void => {
+  const project = {
+    slug: "maven",
+    repositoryName: "micronaut-maven-plugin",
+    publishedGuideUrl:
+      "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+    docsSourceFile: "micronaut-maven-plugin/src/site/site.xml",
+  };
+  assert.deepEqual(projectReferenceLinks(project), [
+    {
+      label: "API Reference",
+      href: "https://micronaut-projects.github.io/micronaut-maven-plugin/latest/apidocs/",
+    },
+  ]);
+  // The Maven site publishes no configuration reference to link either.
+  assert.equal(configurationReferenceUrl(project), undefined);
+});
 
 test("docs search index includes generated headings, properties, classes, projects, and repos", (): void => {
   const project = {
