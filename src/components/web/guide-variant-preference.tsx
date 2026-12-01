@@ -6,7 +6,10 @@ import {
   isBuildTool,
   saveBuildToolPreference,
 } from "@/lib/build-tool-preference";
-import { readCodePreferenceQuery } from "@/lib/code-preference-query";
+import {
+  dropConflictingCodeQuery,
+  readCodePreferenceQuery,
+} from "@/lib/code-preference-query";
 import {
   isConfigFormat,
   saveConfigFormatPreference,
@@ -167,7 +170,10 @@ export function GuideVariantPreferencePicker({
   }, []);
 
   function update(next: Partial<GuideVariantPreference>) {
-    saveGuideVariantPreference({ ...preference, ...next });
+    const chosen = { ...preference, ...next };
+    // An explicit pick replaces a shared link's ?lang=/?build=.
+    dropConflictingCodeQuery(chosen.language, true);
+    saveGuideVariantPreference(chosen);
   }
 
   function selectBuildTool(buildTool: string) {

@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { docsSnippetCodeLanguageIcons } from "@/components/web/docs-snippet-icons";
+import { dropConflictingCodeQuery } from "@/lib/code-preference-query";
 import {
   isProgrammingLanguage,
   PROGRAMMING_LANGUAGE_EVENT,
@@ -134,6 +135,8 @@ export function CodeLanguageMenu({ className }: { className?: string }) {
           onValueChange={(value) => {
             if (isProgrammingLanguage(value)) {
               setLanguage(value);
+              // Before saving: a guide follows the change using this URL.
+              dropConflictingCodeQuery(value);
               saveProgrammingLanguagePreference(value);
             }
           }}
