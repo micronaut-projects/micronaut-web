@@ -458,32 +458,26 @@ const sallyVisorField = starMarks
 >
   <main>
     <section class="border-b bg-background">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-12 px-5 py-[var(--hero-y)] sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center xl:px-0"
-      >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-12 px-5 py-[var(--hero-y)] sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center xl:px-0">
         <div class="max-w-[680px]">
-          <h1
-            class="max-w-[680px] text-[2rem] font-extrabold leading-[1.1] text-foreground sm:text-[2.5rem] sm:leading-[1.06] md:text-[3.4rem]"
-          >
+          <h1 class="max-w-[680px] text-[2rem] font-extrabold leading-[1.1] text-foreground sm:text-[2.5rem] sm:leading-[1.06] md:text-[3.4rem]">
             A modern, JVM&#8209;based framework for fast cloud applications
           </h1>
-          <p
-            class="mt-5 max-w-[620px] text-[1.05rem] leading-8 text-muted-foreground md:text-[1.1rem]"
-          >
+          <p class="mt-5 max-w-[620px] text-[1.05rem] leading-8 text-muted-foreground md:text-[1.1rem]">
             Build modular microservices and serverless applications with
             compile-time dependency injection, fast startup, low memory
             overhead, and GraalVM Native Image support.
           </p>
           <div class="mt-6 flex flex-wrap gap-2.5">
-            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs"
-              >Compile-time DI</Badge
-            >
-            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs"
-              >No runtime reflection</Badge
-            >
-            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs"
-              >GraalVM native ready</Badge
-            >
+            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs">
+              Compile-time DI
+            </Badge>
+            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs">
+              No runtime reflection
+            </Badge>
+            <Badge variant="outline" className="bg-card px-3 py-1.5 text-xs">
+              GraalVM native ready
+            </Badge>
           </div>
           <div class="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             <ActionLink
@@ -508,13 +502,9 @@ const sallyVisorField = starMarks
         </div>
 
         <div class="relative mt-14 lg:mt-0">
-          {
-            /* Sally stays a plain image; the starfield is a separate overlay
-          because CSS animation does not run inside an <img>. */
-          }
-          <div
-            class="absolute -top-12 right-0 z-10 h-24 w-24 drop-shadow-md sm:-top-16 sm:right-5 sm:h-28 sm:w-28 md:h-32 md:w-32"
-          >
+          {/* Sally stays a plain image; the starfield is a separate overlay
+          because CSS animation does not run inside an <img>. */}
+          <div class="absolute -top-12 right-0 z-10 h-24 w-24 drop-shadow-md sm:-top-16 sm:right-5 sm:h-28 sm:w-28 md:h-32 md:w-32">
             <img
               src={withBasePath("/micronaut-assets/icons/micronaut-sally.svg")}
               width="750"
@@ -528,19 +518,15 @@ const sallyVisorField = starMarks
               class="sally-visor absolute inset-0 size-full"
             >
               <defs>
-                <clipPath id="sallyVisorClip"
-                  ><path
-                    d="M525.306,166.792c4.034,25.236,1.191,81.6-36.917,114.759-43.7,38.021-103.88,49.291-157.583,13.14-32.777-22.067-57.369-77.789-25.789-108.671s87.361-28.072,135.746-34.537c51.765-6.917,81.425-4.249,84.543,15.309"
-                  ></path></clipPath
-                >
+                <clipPath id="sallyVisorClip">
+                  <path d="M525.306,166.792c4.034,25.236,1.191,81.6-36.917,114.759-43.7,38.021-103.88,49.291-157.583,13.14-32.777-22.067-57.369-77.789-25.789-108.671s87.361-28.072,135.746-34.537c51.765-6.917,81.425-4.249,84.543,15.309"></path>
+                </clipPath>
               </defs>
               <g clip-path="url(#sallyVisorClip)" set:html={sallyVisorField} />
               <g clip-path="url(#sallyVisorClip)">
-                {
-                  /* Centred on the visor so the sheen's own rotation and swell
+                {/* Centred on the visor so the sheen's own rotation and swell
                 pivot about the dome rather than the SVG origin, and left
-                unrotated so the sweep itself travels straight across. */
-                }
+                unrotated so the sweep itself travels straight across. */}
                 <g transform="translate(404 226)">
                   <g
                     class="sv-glint"
@@ -553,18 +539,16 @@ const sallyVisorField = starMarks
               </g>
             </svg>
           </div>
-          <div
-            class="overflow-hidden rounded-xl border border-brand-border bg-card shadow-lg shadow-brand/5"
-          >
+          <div class="overflow-hidden rounded-xl border border-brand-border bg-card shadow-lg shadow-brand/5">
             <div class="flex items-center gap-3 border-b bg-muted/60 px-5 py-3">
               <div class="flex gap-1.5" aria-hidden="true">
                 <span class="size-2.5 rounded-full bg-border"></span>
                 <span class="size-2.5 rounded-full bg-border"></span>
                 <span class="size-2.5 rounded-full bg-border"></span>
               </div>
-              <span class="font-mono text-xs text-muted-foreground"
-                >Your first Micronaut app</span
-              >
+              <span class="font-mono text-xs text-muted-foreground">
+                Your first Micronaut app
+              </span>
             </div>
             <div class="grid gap-1 px-5 py-5 font-mono text-[0.8rem] leading-6">
               <p>
@@ -582,9 +566,8 @@ const sallyVisorField = starMarks
               </p>
               <p class="text-muted-foreground">
                 Startup completed in <span class="text-foreground">235ms</span>.
-                Server Running: <span class="text-foreground"
-                  >http://localhost:8080</span
-                >
+                Server Running:{" "}
+                <span class="text-foreground">http://localhost:8080</span>
               </p>
               <p class="mt-3">
                 <span class="select-none text-brand">$ </span>./gradlew
@@ -592,44 +575,39 @@ const sallyVisorField = starMarks
               </p>
               <p class="text-muted-foreground">
                 Startup completed in <span class="text-foreground">15ms</span>.
-                Server Running: <span class="text-foreground"
-                  >http://localhost:8080</span
-                >
+                Server Running:{" "}
+                <span class="text-foreground">http://localhost:8080</span>
               </p>
             </div>
-            <div
-              class="grid gap-2 border-t bg-muted/40 px-5 py-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2"
-            >
-              {
-                release ? (
-                  <a
-                    href={release.releaseNotesUrl}
-                    data-micronaut-release-notes
-                    target="_blank"
-                    rel="noreferrer"
-                    class="text-sm font-medium text-muted-foreground transition hover:text-brand"
+            <div class="grid gap-2 border-t bg-muted/40 px-5 py-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2">
+              {release ? (
+                <a
+                  href={release.releaseNotesUrl}
+                  data-micronaut-release-notes
+                  target="_blank"
+                  rel="noreferrer"
+                  class="text-sm font-medium text-muted-foreground transition hover:text-brand"
+                >
+                  <span
+                    data-micronaut-release-version="Latest release: Micronaut {version}"
+                    aria-live="polite"
                   >
-                    <span
-                      data-micronaut-release-version="Latest release: Micronaut {version}"
-                      aria-live="polite"
-                    >
-                      Latest release: Micronaut {release.version}
-                    </span>
-                  </a>
-                ) : (
-                  <a
-                    href={withBasePath("/download/")}
-                    class="text-sm font-medium text-muted-foreground transition hover:text-brand"
+                    Latest release: Micronaut {release.version}
+                  </span>
+                </a>
+              ) : (
+                <a
+                  href={withBasePath("/download/")}
+                  class="text-sm font-medium text-muted-foreground transition hover:text-brand"
+                >
+                  <span
+                    data-micronaut-release-version="Latest release: Micronaut {version}"
+                    aria-live="polite"
                   >
-                    <span
-                      data-micronaut-release-version="Latest release: Micronaut {version}"
-                      aria-live="polite"
-                    >
-                      Latest release
-                    </span>
-                  </a>
-                )
-              }
+                    Latest release
+                  </span>
+                </a>
+              )}
               <ActionLink
                 href="/cli/"
                 label="Download the CLI"
@@ -643,12 +621,8 @@ const sallyVisorField = starMarks
       </div>
     </section>
     <section class="border-b bg-muted/40">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0"
-      >
-        <div
-          class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between"
-        >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div class="min-w-0">
             <h2 class="max-w-[480px] text-3xl font-bold md:text-4xl">
               Built around Micronaut's strongest differentiators
@@ -662,38 +636,34 @@ const sallyVisorField = starMarks
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {
-            features.map((feature) => (
-              <a
-                href={withBasePath(feature.href)}
-                class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                aria-label={`${feature.title}: ${feature.copy}`}
+          {features.map((feature) => (
+            <a
+              href={withBasePath(feature.href)}
+              class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              aria-label={`${feature.title}: ${feature.copy}`}
+            >
+              <Card
+                className={`h-full min-h-[174px] bg-card transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:bg-accent/30 group-hover:shadow-md`}
               >
-                <Card
-                  className={`h-full min-h-[174px] bg-card transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:bg-accent/30 group-hover:shadow-md`}
-                >
-                  <CardHeader>
-                    <div class="mb-2 grid size-12 place-items-center">
-                      <IconGlyph name={feature.icon} className="size-9" />
-                    </div>
-                    <CardTitle className="text-[1rem] leading-6">
-                      {feature.title}
-                    </CardTitle>
-                    <CardDescription className="text-[0.92rem]">
-                      {feature.copy}
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              </a>
-            ))
-          }
+                <CardHeader>
+                  <div class="mb-2 grid size-12 place-items-center">
+                    <IconGlyph name={feature.icon} className="size-9" />
+                  </div>
+                  <CardTitle className="text-[1rem] leading-6">
+                    {feature.title}
+                  </CardTitle>
+                  <CardDescription className="text-[0.92rem]">
+                    {feature.copy}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </a>
+          ))}
         </div>
       </div>
     </section>
     <section class="border-b bg-background">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-10 px-5 py-[var(--section-y)] sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:px-0"
-      >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-10 px-5 py-[var(--section-y)] sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:px-0">
         <div>
           <h2 class="mt-4 text-2xl font-bold md:text-3xl">
             One application model, from endpoint to database
@@ -704,17 +674,15 @@ const sallyVisorField = starMarks
             &mdash; then boot the whole thing in a test.
           </p>
           <div class="mt-6 grid gap-3 text-sm leading-6 text-muted-foreground">
-            {
-              codeProofs.map((item) => (
-                <div class="flex items-start gap-2">
-                  <IconGlyph
-                    name="check-circle"
-                    className="mt-1 size-4 shrink-0 text-brand"
-                  />
-                  <span>{item}</span>
-                </div>
-              ))
-            }
+            {codeProofs.map((item) => (
+              <div class="flex items-start gap-2">
+                <IconGlyph
+                  name="check-circle"
+                  className="mt-1 size-4 shrink-0 text-brand"
+                />
+                <span>{item}</span>
+              </div>
+            ))}
           </div>
         </div>
         <MainCodeShowcase
@@ -724,9 +692,7 @@ const sallyVisorField = starMarks
       </div>
     </section>
     <section class="border-b bg-muted/40">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0"
-      >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0">
         <div class="max-w-[720px]">
           <h2 class="text-3xl font-bold md:text-4xl">
             Coming from a legacy JVM framework?
@@ -741,9 +707,9 @@ const sallyVisorField = starMarks
         <div class="grid gap-4 lg:grid-cols-2">
           <Card className="h-full bg-card/60">
             <CardHeader>
-              <CardTitle className="text-lg"
-                >Resolved at runtime, on every startup</CardTitle
-              >
+              <CardTitle className="text-lg">
+                Resolved at runtime, on every startup
+              </CardTitle>
               <CardDescription>
                 What a legacy reflection-based framework does each time your
                 application boots.
@@ -751,44 +717,38 @@ const sallyVisorField = starMarks
             </CardHeader>
             <CardContent>
               <div class="grid gap-2.5 text-sm leading-6 text-muted-foreground">
-                {
-                  runtimeCosts.map((item) => (
-                    <div class="flex items-start gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        class="mt-[0.65rem] size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
-                      />
-                      <span>{item}</span>
-                    </div>
-                  ))
-                }
+                {runtimeCosts.map((item) => (
+                  <div class="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      class="mt-[0.65rem] size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
+                    />
+                    <span>{item}</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
-          <Card
-            className="h-full border-brand-border bg-card shadow-md shadow-brand/5"
-          >
+          <Card className="h-full border-brand-border bg-card shadow-md shadow-brand/5">
             <CardHeader>
-              <CardTitle className="text-lg"
-                >Resolved at build time, once</CardTitle
-              >
+              <CardTitle className="text-lg">
+                Resolved at build time, once
+              </CardTitle>
               <CardDescription>
                 What Micronaut does instead, before your application ever ships.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div class="grid gap-2.5 text-sm leading-6 text-muted-foreground">
-                {
-                  buildTimeWins.map((item) => (
-                    <div class="flex items-start gap-2.5">
-                      <IconGlyph
-                        name="check-circle"
-                        className="mt-1 size-4 shrink-0 text-brand"
-                      />
-                      <span>{item}</span>
-                    </div>
-                  ))
-                }
+                {buildTimeWins.map((item) => (
+                  <div class="flex items-start gap-2.5">
+                    <IconGlyph
+                      name="check-circle"
+                      className="mt-1 size-4 shrink-0 text-brand"
+                    />
+                    <span>{item}</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
             <CardFooter>
@@ -805,12 +765,8 @@ const sallyVisorField = starMarks
       </div>
     </section>
     <section id="cloud-native" class="scroll-mt-20 border-b bg-background">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0"
-      >
-        <div
-          class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between"
-        >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div class="min-w-0">
             <h2 class="max-w-[520px] text-2xl font-bold md:text-3xl">
               Cloud-native by default
@@ -829,48 +785,44 @@ const sallyVisorField = starMarks
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {
-            clouds.map((cloud) => (
-              <a
-                href={withBasePath(cloud.href)}
-                class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <Card className="h-full min-w-0 gap-4 transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
-                  <CardHeader className="gap-2">
-                    <span class="mb-1 flex size-8 items-center justify-center">
-                      <IconGlyph name={cloud.icon} className="size-7" />
-                    </span>
-                    <CardTitle className="text-[0.98rem] leading-6">
-                      {cloud.label}
-                    </CardTitle>
-                    <CardDescription className="text-[0.85rem] leading-5">
-                      {cloud.serverless}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div class="grid gap-1.5 text-[0.82rem] leading-5 text-muted-foreground">
-                      {cloud.services.map((service) => (
-                        <div class="flex items-start gap-2">
-                          <IconGlyph
-                            name="check-circle"
-                            className="mt-0.5 size-3.5 shrink-0 text-brand"
-                          />
-                          <span>{service}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </a>
-            ))
-          }
+          {clouds.map((cloud) => (
+            <a
+              href={withBasePath(cloud.href)}
+              class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Card className="h-full min-w-0 gap-4 transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
+                <CardHeader className="gap-2">
+                  <span class="mb-1 flex size-8 items-center justify-center">
+                    <IconGlyph name={cloud.icon} className="size-7" />
+                  </span>
+                  <CardTitle className="text-[0.98rem] leading-6">
+                    {cloud.label}
+                  </CardTitle>
+                  <CardDescription className="text-[0.85rem] leading-5">
+                    {cloud.serverless}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div class="grid gap-1.5 text-[0.82rem] leading-5 text-muted-foreground">
+                    {cloud.services.map((service) => (
+                      <div class="flex items-start gap-2">
+                        <IconGlyph
+                          name="check-circle"
+                          className="mt-0.5 size-3.5 shrink-0 text-brand"
+                        />
+                        <span>{service}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </a>
+          ))}
         </div>
       </div>
     </section>
     <section class="border-b bg-muted/40">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0"
-      >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0">
         <div class="max-w-[720px]">
           <h2 class="text-2xl font-bold md:text-3xl">
             The rest of the platform
@@ -882,22 +834,14 @@ const sallyVisorField = starMarks
           </p>
         </div>
         <div class="grid gap-6 lg:grid-cols-3">
-          <Card
-            className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]"
-          >
+          <Card className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]">
             <CardHeader>
-              {
-                /* The GraalVM guidelines keep the mark in its own blue, so the
-            tile stays light in both themes rather than inverting it. */
-              }
-              {
-                /* Matches the feature icons, which are a #2f73b9 disc with a
-            white glyph centred on it. */
-              }
+              {/* The GraalVM guidelines keep the mark in its own blue, so the
+            tile stays light in both themes rather than inverting it. */}
+              {/* Matches the feature icons, which are a #2f73b9 disc with a
+            white glyph centred on it. */}
               <span class="mb-3 flex size-12 items-center justify-center">
-                <span
-                  class="flex size-9 items-center justify-center rounded-full bg-[#2f73b9]"
-                >
+                <span class="flex size-9 items-center justify-center rounded-full bg-[#2f73b9]">
                   <IconGlyph
                     name="brand:graalvm"
                     className="size-7 text-white"
@@ -907,14 +851,17 @@ const sallyVisorField = starMarks
               </span>
               <CardTitle>GraalVM native executables</CardTitle>
               <CardDescription>
-                Compile applications with <a
+                Compile applications with{" "}
+                <a
                   href="https://www.graalvm.org/"
                   target="_blank"
                   rel="noreferrer"
                   class="font-medium text-brand underline-offset-4 hover:underline"
-                  >GraalVM</a
-                > into native executables that start in milliseconds and hold a fraction
-                of the memory of a JVM deployment.
+                >
+                  GraalVM
+                </a>{" "}
+                into native executables that start in milliseconds and hold a
+                fraction of the memory of a JVM deployment.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
@@ -924,45 +871,37 @@ const sallyVisorField = starMarks
               >
                 <table class="w-full min-w-0 text-sm">
                   <thead>
-                    <tr
-                      class="text-xs uppercase tracking-wide text-muted-foreground"
-                    >
+                    <tr class="text-xs uppercase tracking-wide text-muted-foreground">
                       <th class="pb-2 text-left font-semibold">Same app</th>
                       <th class="pb-2 text-right font-semibold">JVM</th>
                       <th class="pb-2 text-right font-semibold">Native</th>
                     </tr>
                   </thead>
                   <tbody class="font-medium">
-                    {
-                      graalMeasurements.map((row) => (
-                        <tr class="border-t border-border/60">
-                          <td class="py-2 text-left text-muted-foreground">
-                            {row.label}
-                          </td>
-                          <td class="py-2 text-right tabular-nums">
-                            {row.jvm}
-                          </td>
-                          <td class="py-2 text-right tabular-nums text-brand-hover dark:text-brand">
-                            {row.native}
-                          </td>
-                        </tr>
-                      ))
-                    }
+                    {graalMeasurements.map((row) => (
+                      <tr class="border-t border-border/60">
+                        <td class="py-2 text-left text-muted-foreground">
+                          {row.label}
+                        </td>
+                        <td class="py-2 text-right tabular-nums">{row.jvm}</td>
+                        <td class="py-2 text-right tabular-nums text-brand-hover dark:text-brand">
+                          {row.native}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
               <div class="grid gap-2 text-sm leading-6 text-muted-foreground">
-                {
-                  graalBullets.map((item) => (
-                    <div class="flex items-start gap-2">
-                      <IconGlyph
-                        name="check-circle"
-                        className="mt-1 size-4 shrink-0 text-brand"
-                      />
-                      <span>{item}</span>
-                    </div>
-                  ))
-                }
+                {graalBullets.map((item) => (
+                  <div class="flex items-start gap-2">
+                    <IconGlyph
+                      name="check-circle"
+                      className="mt-1 size-4 shrink-0 text-brand"
+                    />
+                    <span>{item}</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
             <CardFooter>
@@ -976,9 +915,7 @@ const sallyVisorField = starMarks
             </CardFooter>
           </Card>
 
-          <Card
-            className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]"
-          >
+          <Card className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]">
             <CardHeader>
               <span class="mb-3 flex size-12 items-center justify-center">
                 <IconGlyph name="feature:fast-data-config" className="size-9" />
@@ -991,55 +928,45 @@ const sallyVisorField = starMarks
             </CardHeader>
             <CardContent className="grid gap-4">
               <div class="grid gap-2">
-                <p
-                  class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
+                <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Access styles
                 </p>
                 <div class="flex flex-wrap gap-1.5">
-                  {
-                    dataAccessStyles.map((style) => (
-                      <Badge
-                        variant="outline"
-                        className="bg-muted px-2.5 py-1 text-xs font-medium"
-                      >
-                        {style}
-                      </Badge>
-                    ))
-                  }
+                  {dataAccessStyles.map((style) => (
+                    <Badge
+                      variant="outline"
+                      className="bg-muted px-2.5 py-1 text-xs font-medium"
+                    >
+                      {style}
+                    </Badge>
+                  ))}
                 </div>
               </div>
               <div class="grid gap-2">
-                <p
-                  class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
+                <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Datasources
                 </p>
                 <div class="flex flex-wrap gap-1.5">
-                  {
-                    dataStores.map((store) => (
-                      <Badge
-                        variant="outline"
-                        className="bg-muted px-2.5 py-1 text-xs font-medium"
-                      >
-                        {store}
-                      </Badge>
-                    ))
-                  }
+                  {dataStores.map((store) => (
+                    <Badge
+                      variant="outline"
+                      className="bg-muted px-2.5 py-1 text-xs font-medium"
+                    >
+                      {store}
+                    </Badge>
+                  ))}
                 </div>
               </div>
               <div class="grid gap-2 text-sm leading-6 text-muted-foreground">
-                {
-                  dataCompileTime.map((item) => (
-                    <div class="flex items-start gap-2">
-                      <IconGlyph
-                        name="check-circle"
-                        className="mt-1 size-4 shrink-0 text-brand"
-                      />
-                      <span>{item}</span>
-                    </div>
-                  ))
-                }
+                {dataCompileTime.map((item) => (
+                  <div class="flex items-start gap-2">
+                    <IconGlyph
+                      name="check-circle"
+                      className="mt-1 size-4 shrink-0 text-brand"
+                    />
+                    <span>{item}</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
             <CardFooter>
@@ -1053,14 +980,10 @@ const sallyVisorField = starMarks
             </CardFooter>
           </Card>
 
-          <Card
-            className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]"
-          >
+          <Card className="h-full min-h-[420px] min-w-0 bg-card shadow-md shadow-black/[0.03]">
             <CardHeader>
               <span class="mb-3 flex size-12 items-center justify-center">
-                <span
-                  class="flex size-9 items-center justify-center rounded-full bg-[#2f73b9]"
-                >
+                <span class="flex size-9 items-center justify-center rounded-full bg-[#2f73b9]">
                   <IconGlyph name="package" className="size-5 text-white" />
                 </span>
               </span>
@@ -1072,43 +995,39 @@ const sallyVisorField = starMarks
             </CardHeader>
             <CardContent className="grid gap-4">
               <div class="flex flex-wrap gap-2">
-                {
-                  buildPlugins.map((plugin) => (
-                    <a
-                      href={plugin.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      class="flex items-center gap-2 rounded-md border bg-muted py-1.5 pl-1.5 pr-3 text-sm font-medium transition hover:border-brand/50 hover:bg-accent"
-                    >
-                      <span class="flex size-6 items-center justify-center rounded bg-white ring-1 ring-black/5">
-                        <IconGlyph
-                          name={plugin.icon}
-                          className="size-4 shrink-0"
-                          themeTreatment="preserve"
-                        />
-                      </span>
-                      {plugin.label}
-                    </a>
-                  ))
-                }
+                {buildPlugins.map((plugin) => (
+                  <a
+                    href={plugin.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="flex items-center gap-2 rounded-md border bg-muted py-1.5 pl-1.5 pr-3 text-sm font-medium transition hover:border-brand/50 hover:bg-accent"
+                  >
+                    <span class="flex size-6 items-center justify-center rounded bg-white ring-1 ring-black/5">
+                      <IconGlyph
+                        name={plugin.icon}
+                        className="size-4 shrink-0"
+                        themeTreatment="preserve"
+                      />
+                    </span>
+                    {plugin.label}
+                  </a>
+                ))}
               </div>
               <div class="grid gap-2.5">
-                {
-                  buildPluginFeatures.map((feature) => (
-                    <div class="flex items-start gap-2">
-                      <IconGlyph
-                        name="check-circle"
-                        className="mt-1 size-4 shrink-0 text-brand"
-                      />
-                      <p class="text-sm leading-5 text-muted-foreground">
-                        <span class="font-medium text-foreground">
-                          {feature.title}.
-                        </span>{" "}
-                        {feature.copy}
-                      </p>
-                    </div>
-                  ))
-                }
+                {buildPluginFeatures.map((feature) => (
+                  <div class="flex items-start gap-2">
+                    <IconGlyph
+                      name="check-circle"
+                      className="mt-1 size-4 shrink-0 text-brand"
+                    />
+                    <p class="text-sm leading-5 text-muted-foreground">
+                      <span class="font-medium text-foreground">
+                        {feature.title}.
+                      </span>{" "}
+                      {feature.copy}
+                    </p>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -1116,12 +1035,8 @@ const sallyVisorField = starMarks
       </div>
     </section>
     <section class="border-b bg-background">
-      <div
-        class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0"
-      >
-        <div
-          class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between"
-        >
+      <div class="mx-auto grid max-w-[var(--page-max)] gap-7 px-5 py-[var(--section-y)] sm:px-6 xl:px-0">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 class="mt-4 text-2xl font-bold md:text-3xl">
               Who&rsquo;s using the Micronaut Framework?
@@ -1140,134 +1055,118 @@ const sallyVisorField = starMarks
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">
-          {
-            featuredStories.map((story) => (
-              <a
-                href={withBasePath(story.href)}
-                class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <Card className="h-full min-h-[260px] transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
-                  <CardHeader>
-                    <StoryLogo
-                      organization={story.organization}
-                      logo={story.logo}
-                      logoDark={story.logoDark}
-                      logoClass={story.logoClass}
-                      invertOnDark={story.logoInvertOnDark}
-                      size="lg"
-                    />
-                    <CardAction className="row-span-1">
-                      <Badge variant="secondary">{story.tag}</Badge>
-                    </CardAction>
-                    <CardTitle className="col-span-full text-xl leading-7">
-                      {story.title}
-                    </CardTitle>
-                    <CardDescription className="col-span-full text-[0.94rem]">
-                      {story.summary}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div class="flex flex-wrap gap-2">
-                      {story.proofs?.map((proof) => (
-                        <Badge
-                          variant="outline"
-                          className="bg-background text-xs"
-                        >
-                          {proof}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </a>
-            ))
-          }
+          {featuredStories.map((story) => (
+            <a
+              href={withBasePath(story.href)}
+              class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Card className="h-full min-h-[260px] transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
+                <CardHeader>
+                  <StoryLogo
+                    organization={story.organization}
+                    logo={story.logo}
+                    logoDark={story.logoDark}
+                    logoClass={story.logoClass}
+                    invertOnDark={story.logoInvertOnDark}
+                    size="lg"
+                  />
+                  <CardAction className="row-span-1">
+                    <Badge variant="secondary">{story.tag}</Badge>
+                  </CardAction>
+                  <CardTitle className="col-span-full text-xl leading-7">
+                    {story.title}
+                  </CardTitle>
+                  <CardDescription className="col-span-full text-[0.94rem]">
+                    {story.summary}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div class="flex flex-wrap gap-2">
+                    {story.proofs?.map((proof) => (
+                      <Badge
+                        variant="outline"
+                        className="bg-background text-xs"
+                      >
+                        {proof}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </a>
+          ))}
         </div>
         <div class="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
-          {
-            secondaryStories.map((story) => (
-              <a
-                href={withBasePath(story.href)}
-                class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <Card className="h-full gap-4 py-5 transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
-                  <CardHeader className="gap-3 px-5">
-                    <CardAction className="row-span-1">
-                      <Badge variant="outline">{story.tag}</Badge>
-                    </CardAction>
-                    <CardTitle className="col-span-full text-[1rem] leading-6">
-                      {story.organization}
-                    </CardTitle>
-                    <CardDescription className="col-span-full text-[0.9rem]">
-                      {story.summary}
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              </a>
-            ))
-          }
+          {secondaryStories.map((story) => (
+            <a
+              href={withBasePath(story.href)}
+              class="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Card className="h-full gap-4 py-5 transition group-hover:-translate-y-0.5 group-hover:border-brand/50 group-hover:shadow-md">
+                <CardHeader className="gap-3 px-5">
+                  <CardAction className="row-span-1">
+                    <Badge variant="outline">{story.tag}</Badge>
+                  </CardAction>
+                  <CardTitle className="col-span-full text-[1rem] leading-6">
+                    {story.organization}
+                  </CardTitle>
+                  <CardDescription className="col-span-full text-[0.9rem]">
+                    {story.summary}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </a>
+          ))}
         </div>
-        <div
-          class="customer-logo-marquee group/customer-logo-marquee relative -mx-5 overflow-hidden border-y bg-background py-6 shadow-inner shadow-black/[0.02] dark:bg-card sm:-mx-6 xl:mx-0 xl:rounded-lg xl:border"
-        >
-          <div
-            class="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-linear-to-r from-background to-transparent dark:from-card sm:w-24"
-          >
-          </div>
-          <div
-            class="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-background to-transparent dark:from-card sm:w-24"
-          >
-          </div>
-          <div
-            class="customer-logo-track flex w-max animate-customer-logo-scroll gap-3 px-3 group-hover/customer-logo-marquee:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:animate-none motion-reduce:transform-none"
-          >
-            {
-              rotatingLogoItems.map((customer, index) => (
-                <a
-                  href={customer.href}
+        <div class="customer-logo-marquee group/customer-logo-marquee relative -mx-5 overflow-hidden border-y bg-background py-6 shadow-inner shadow-black/[0.02] dark:bg-card sm:-mx-6 xl:mx-0 xl:rounded-lg xl:border">
+          <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-linear-to-r from-background to-transparent dark:from-card sm:w-24"></div>
+          <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-background to-transparent dark:from-card sm:w-24"></div>
+          <div class="customer-logo-track flex w-max animate-customer-logo-scroll gap-3 px-3 group-hover/customer-logo-marquee:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:animate-none motion-reduce:transform-none">
+            {rotatingLogoItems.map((customer, index) => (
+              <a
+                href={customer.href}
+                class:list={[
+                  "group flex h-20 w-[12.5rem] shrink-0 items-center justify-center rounded-md border border-border/70 bg-card px-5 shadow-sm transition dark:border-white/10 dark:bg-background",
+                  customer.href && "hover:border-brand/50 hover:shadow-md",
+                ]}
+                aria-label={`${customer.name}${index >= whoUsesLogoItems.length ? " duplicate" : ""}`}
+                aria-hidden={
+                  index >= whoUsesLogoItems.length ? "true" : undefined
+                }
+                tabindex={index >= whoUsesLogoItems.length ? "-1" : undefined}
+              >
+                <img
+                  src={customer.source.src}
+                  srcset={customer.source.srcset}
+                  sizes={customer.source.sizes}
+                  alt={`${customer.name} logo`}
                   class:list={[
-                    "group flex h-20 w-[12.5rem] shrink-0 items-center justify-center rounded-md border border-border/70 bg-card px-5 shadow-sm transition dark:border-white/10 dark:bg-background",
-                    customer.href && "hover:border-brand/50 hover:shadow-md",
+                    "max-h-full max-w-full object-contain transition group-hover:opacity-100",
+                    customer.className,
+                    customer.darkSource && "dark:hidden",
+                    customer.invertOnDark && "dark:invert",
                   ]}
-                  aria-label={`${customer.name}${index >= whoUsesLogoItems.length ? " duplicate" : ""}`}
-                  aria-hidden={
-                    index >= whoUsesLogoItems.length ? "true" : undefined
-                  }
-                  tabindex={index >= whoUsesLogoItems.length ? "-1" : undefined}
-                >
+                  loading="lazy"
+                  width={customer.source.width}
+                  height={customer.source.height}
+                />
+                {customer.darkSource ? (
                   <img
-                    src={customer.source.src}
-                    srcset={customer.source.srcset}
-                    sizes={customer.source.sizes}
+                    src={customer.darkSource.src}
+                    srcset={customer.darkSource.srcset}
+                    sizes={customer.darkSource.sizes}
                     alt={`${customer.name} logo`}
                     class:list={[
-                      "max-h-full max-w-full object-contain transition group-hover:opacity-100",
+                      "hidden max-h-full max-w-full object-contain transition group-hover:opacity-100 dark:block",
                       customer.className,
-                      customer.darkSource && "dark:hidden",
-                      customer.invertOnDark && "dark:invert",
                     ]}
                     loading="lazy"
-                    width={customer.source.width}
-                    height={customer.source.height}
+                    width={customer.darkSource.width}
+                    height={customer.darkSource.height}
                   />
-                  {customer.darkSource ? (
-                    <img
-                      src={customer.darkSource.src}
-                      srcset={customer.darkSource.srcset}
-                      sizes={customer.darkSource.sizes}
-                      alt={`${customer.name} logo`}
-                      class:list={[
-                        "hidden max-h-full max-w-full object-contain transition group-hover:opacity-100 dark:block",
-                        customer.className,
-                      ]}
-                      loading="lazy"
-                      width={customer.darkSource.width}
-                      height={customer.darkSource.height}
-                    />
-                  ) : null}
-                </a>
-              ))
-            }
+                ) : null}
+              </a>
+            ))}
           </div>
         </div>
       </div>

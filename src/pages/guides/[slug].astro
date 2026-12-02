@@ -218,47 +218,129 @@ function buildGuidePageIndexSections(
 }
 ---
 
-{
-  props.kind === "overview" && overviewDestination && (
-    <Fragment
-      set:html={clientRedirectDocument(overviewDestination, props.guide.title)}
+{props.kind === "overview" && overviewDestination && (
+  <Fragment
+    set:html={clientRedirectDocument(overviewDestination, props.guide.title)}
+  />
+)}
+
+{props.kind === "tag" && (
+  <WebLayout title={`Micronaut Guides: ${props.tag}`} surface="guides">
+    <LatestGuidesCatalog
+      guides={props.guides}
+      activeTag={props.tag}
+      root={GUIDES_ROOT}
     />
-  )
-}
+  </WebLayout>
+)}
 
-{
-  props.kind === "tag" && (
-    <WebLayout title={`Micronaut Guides: ${props.tag}`} surface="guides">
-      <LatestGuidesCatalog
-        guides={props.guides}
-        activeTag={props.tag}
-        root={GUIDES_ROOT}
-      />
-    </WebLayout>
-  )
-}
-
-{
-  props.kind === "variant" && (
-    <WebLayout
-      title={`${props.guide.title} | ${props.option.label}`}
-      description={props.guide.intro}
-      surface="guides"
-      pageType="article"
-      publishedTime={props.guide.publicationDate}
+{props.kind === "variant" && (
+  <WebLayout
+    title={`${props.guide.title} | ${props.option.label}`}
+    description={props.guide.intro}
+    surface="guides"
+    pageType="article"
+    publishedTime={props.guide.publicationDate}
+  >
+    <main
+      class:list={[
+        "mx-auto grid max-w-[1480px] gap-8 px-4 py-8 md:px-6",
+        currentGuideSectionLinks.length > 0
+          ? "lg:grid-cols-[220px_minmax(0,1fr)_250px]"
+          : "lg:grid-cols-[220px_minmax(0,1fr)]",
+      ]}
     >
-      <main
-        class:list={[
-          "mx-auto grid max-w-[1480px] gap-8 px-4 py-8 md:px-6",
-          currentGuideSectionLinks.length > 0
-            ? "lg:grid-cols-[220px_minmax(0,1fr)_250px]"
-            : "lg:grid-cols-[220px_minmax(0,1fr)]",
-        ]}
-      >
-        <aside class="hidden min-w-0 lg:block" aria-label="On this guide">
-          <div class="sticky top-[calc(var(--topbar-height)+24px)] grid max-h-[calc(100vh-var(--topbar-height)-48px)] gap-1.5 overflow-y-auto pb-7 pr-2 text-[0.82rem] [scrollbar-width:thin]">
-            <h2 class="m-0 font-medium">On this guide</h2>
-            <Separator className="opacity-70" />
+      <aside class="hidden min-w-0 lg:block" aria-label="On this guide">
+        <div class="sticky top-[calc(var(--topbar-height)+24px)] grid max-h-[calc(100vh-var(--topbar-height)-48px)] gap-1.5 overflow-y-auto pb-7 pr-2 text-[0.82rem] [scrollbar-width:thin]">
+          <h2 class="m-0 font-medium">On this guide</h2>
+          <Separator className="opacity-70" />
+          {guideSectionLinks.map((section) => (
+            <a
+              href={`#${section.id}`}
+              aria-label={section.label}
+              class="rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&.active]:bg-accent [&.active]:font-medium [&.active]:text-foreground"
+              data-guide-section-link
+              data-section-id={section.id}
+            >
+              {section.label}
+            </a>
+          ))}
+          {guideSectionLinks.length > 0 && <Separator className="opacity-70" />}
+          <h3 class="m-0 font-medium" aria-label="Different variants">
+            Different variants
+          </h3>
+          {props.guide.options.map((option) => (
+            <a
+              href={withBasePath(guideOptionPath(option, GUIDES_ROOT))}
+              data-guide-variant-language={option.language}
+              data-guide-variant-build-tool={option.buildTool}
+              aria-label={option.label}
+              aria-current={
+                option.file === props.option.file ? "page" : undefined
+              }
+              class:list={[
+                "rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground",
+                option.file === props.option.file &&
+                  "bg-accent font-medium text-foreground",
+              ]}
+            >
+              {option.label}
+            </a>
+          ))}
+        </div>
+      </aside>
+      <article class="min-w-0">
+        <div class="mb-6">
+          <GuideVariantPreferencePicker client:load />
+        </div>
+        <header class="mb-8">
+          <nav
+            aria-label="Breadcrumb"
+            class="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"
+          >
+            <a
+              href={withBasePath(`${GUIDES_ROOT}/`)}
+              class="no-underline transition-colors hover:text-foreground"
+            >
+              Guides
+            </a>
+            {props.guide.categories[0] && (
+              <>
+                <span aria-hidden="true">›</span>
+                <a
+                  href={withBasePath(
+                    guideCategoryPath(props.guide.categories[0], GUIDES_ROOT),
+                  )}
+                  class="no-underline transition-colors hover:text-foreground"
+                >
+                  {props.guide.categories[0]}
+                </a>
+              </>
+            )}
+          </nav>
+          <Badge variant="secondary">{props.option.label}</Badge>
+          <h1 class="mt-5 text-4xl font-bold tracking-tight md:text-5xl">
+            {props.guide.title}
+          </h1>
+          <p class="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
+            {props.guide.intro}
+          </p>
+          <div class="mt-5 flex flex-wrap gap-2 text-sm text-muted-foreground">
+            <span>{props.guide.authors.join(", ")}</span>
+          </div>
+        </header>
+
+        <details
+          class="mb-6 rounded-lg border bg-card p-3 lg:hidden"
+          data-guide-mobile-guide-index
+        >
+          <summary class="cursor-pointer text-sm font-medium">
+            On this guide
+          </summary>
+          <nav
+            class="mt-3 grid gap-1 text-[0.86rem]"
+            aria-label="On this guide"
+          >
             {guideSectionLinks.map((section) => (
               <a
                 href={`#${section.id}`}
@@ -271,9 +353,9 @@ function buildGuidePageIndexSections(
               </a>
             ))}
             {guideSectionLinks.length > 0 && (
-              <Separator className="opacity-70" />
+              <Separator className="my-1 opacity-70" />
             )}
-            <h3 class="m-0 font-medium" aria-label="Different variants">
+            <h3 class="m-0 text-sm font-medium" aria-label="Different variants">
               Different variants
             </h3>
             {props.guide.options.map((option) => (
@@ -294,243 +376,154 @@ function buildGuidePageIndexSections(
                 {option.label}
               </a>
             ))}
-          </div>
-        </aside>
-        <article class="min-w-0">
-          <div class="mb-6">
-            <GuideVariantPreferencePicker client:load />
-          </div>
-          <header class="mb-8">
-            <nav
-              aria-label="Breadcrumb"
-              class="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"
-            >
-              <a
-                href={withBasePath(`${GUIDES_ROOT}/`)}
-                class="no-underline transition-colors hover:text-foreground"
-              >
-                Guides
-              </a>
-              {props.guide.categories[0] && (
-                <>
-                  <span aria-hidden="true">›</span>
-                  <a
-                    href={withBasePath(
-                      guideCategoryPath(props.guide.categories[0], GUIDES_ROOT),
-                    )}
-                    class="no-underline transition-colors hover:text-foreground"
-                  >
-                    {props.guide.categories[0]}
-                  </a>
-                </>
-              )}
-            </nav>
-            <Badge variant="secondary">{props.option.label}</Badge>
-            <h1 class="mt-5 text-4xl font-bold tracking-tight md:text-5xl">
-              {props.guide.title}
-            </h1>
-            <p class="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-              {props.guide.intro}
-            </p>
-            <div class="mt-5 flex flex-wrap gap-2 text-sm text-muted-foreground">
-              <span>{props.guide.authors.join(", ")}</span>
-            </div>
-          </header>
+          </nav>
+        </details>
 
+        {pageIndexSections.length > 0 && (
           <details
             class="mb-6 rounded-lg border bg-card p-3 lg:hidden"
-            data-guide-mobile-guide-index
+            data-guide-mobile-index
           >
             <summary class="cursor-pointer text-sm font-medium">
-              On this guide
+              In this section
             </summary>
             <nav
-              class="mt-3 grid gap-1 text-[0.86rem]"
-              aria-label="On this guide"
+              class="mt-3 grid gap-px border-l border-border pl-2.5"
+              aria-label="Current guide sections"
             >
-              {guideSectionLinks.map((section) => (
+              {pageIndexSections.map((section) => (
                 <a
                   href={`#${section.id}`}
                   aria-label={section.label}
-                  class="rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&.active]:bg-accent [&.active]:font-medium [&.active]:text-foreground"
-                  data-guide-section-link
-                  data-section-id={section.id}
+                  class:list={[
+                    "relative block min-w-0 rounded-md py-1 pr-2 text-[0.82rem] leading-[1.4] break-words text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
+                    section.level === 0 && "pl-2",
+                    section.level === 1 && "pl-3.5",
+                    section.level === 2 && "pl-5",
+                    section.level >= 3 && "pl-[1.625rem]",
+                  ]}
                 >
                   {section.label}
                 </a>
               ))}
-              {guideSectionLinks.length > 0 && (
-                <Separator className="my-1 opacity-70" />
-              )}
-              <h3
-                class="m-0 text-sm font-medium"
-                aria-label="Different variants"
-              >
-                Different variants
-              </h3>
-              {props.guide.options.map((option) => (
-                <a
-                  href={withBasePath(guideOptionPath(option, GUIDES_ROOT))}
-                  data-guide-variant-language={option.language}
-                  data-guide-variant-build-tool={option.buildTool}
-                  aria-label={option.label}
-                  aria-current={
-                    option.file === props.option.file ? "page" : undefined
-                  }
-                  class:list={[
-                    "rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground",
-                    option.file === props.option.file &&
-                      "bg-accent font-medium text-foreground",
-                  ]}
-                >
-                  {option.label}
-                </a>
-              ))}
             </nav>
           </details>
+        )}
 
-          {pageIndexSections.length > 0 && (
-            <details
-              class="mb-6 rounded-lg border bg-card p-3 lg:hidden"
-              data-guide-mobile-index
+        {fragmentHtml ? (
+          <>
+            <div
+              class="generated-docs-content generated-guides-content"
+              data-generated-docs
+              set:html={fragmentHtml}
+            />
+            <GeneratedDocsStaticEnhancer />
+            <CodeApiTypeHover
+              client:idle
+              properties={configurationProperties}
+            />
+          </>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Guide content unavailable</CardTitle>
+              <CardDescription>
+                This variant was listed but no generated fragment exists for the
+                current build.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        )}
+        {props.guide.categories[0] && props.related.length > 0 && (
+          <footer class="mt-12 border-t pt-8">
+            <h2 class="text-xl font-semibold tracking-tight">
+              More in {props.guide.categories[0]}
+            </h2>
+            <ul class="mt-4 grid list-none gap-2 p-0">
+              {props.related.map((relatedGuide) => (
+                <li>
+                  <a
+                    href={withBasePath(relatedGuide.path)}
+                    class="text-[0.95rem] no-underline hover:text-brand hover:underline"
+                  >
+                    {relatedGuide.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={withBasePath(
+                guideCategoryPath(props.guide.categories[0], GUIDES_ROOT),
+              )}
+              class="mt-4 inline-block text-sm text-muted-foreground no-underline transition-colors hover:text-foreground"
             >
-              <summary class="cursor-pointer text-sm font-medium">
-                In this section
-              </summary>
-              <nav
-                class="mt-3 grid gap-px border-l border-border pl-2.5"
-                aria-label="Current guide sections"
+              All {props.guide.categories[0]} guides →
+            </a>
+          </footer>
+        )}
+      </article>
+      {currentGuideSectionLinks.length > 0 && (
+        <aside
+          class="hidden min-w-0 lg:block"
+          aria-label="In this section"
+          data-guide-page-index
+        >
+          <div
+            class="sticky top-[calc(var(--topbar-height)+24px)] max-h-[calc(100vh-var(--topbar-height)-48px)] overflow-y-auto pb-7 pr-6 font-[var(--shell-font)] [scrollbar-width:thin]"
+            data-guide-page-index-inner
+          >
+            <div class="mb-2 flex items-center justify-between gap-2 text-[0.83rem] font-semibold leading-[1.4] text-foreground">
+              <span>In this section</span>
+              <a
+                class="inline-grid size-6 flex-none place-items-center rounded-md text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                href={`#${pageIndexSections[0].rootId}`}
+                title="Back to top"
+                aria-label="Back to top"
+                data-guide-page-index-top
               >
-                {pageIndexSections.map((section) => (
+                <ArrowUp className="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+            <nav
+              class="grid gap-px border-l border-border pl-2.5"
+              aria-label="Current guide sections"
+              data-guide-page-index-nav
+            >
+              {
+                /* The whole outline, not just the active root's subsections:
+                     limited to one root, the panel read as the entire guide. */
+                pageIndexSections.map((section) => (
                   <a
                     href={`#${section.id}`}
                     aria-label={section.label}
                     class:list={[
-                      "relative block min-w-0 rounded-md py-1 pr-2 text-[0.82rem] leading-[1.4] break-words text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
+                      "relative block min-w-0 rounded-md py-1 pr-2 text-[0.78rem] leading-[1.4] break-words no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&.active]:font-medium [&.active]:text-foreground [&.active]:before:absolute [&.active]:before:bottom-[7px] [&.active]:before:left-[-11px] [&.active]:before:top-[7px] [&.active]:before:w-0.5 [&.active]:before:rounded-full [&.active]:before:bg-brand [&.active]:before:content-['']",
+                      section.level === 0
+                        ? "font-medium text-foreground/90"
+                        : "text-muted-foreground",
                       section.level === 0 && "pl-2",
                       section.level === 1 && "pl-3.5",
                       section.level === 2 && "pl-5",
                       section.level >= 3 && "pl-[1.625rem]",
                     ]}
+                    data-guide-page-index-link
+                    data-root-id={section.rootId}
+                    data-section-id={section.id}
                   >
                     {section.label}
                   </a>
-                ))}
-              </nav>
-            </details>
-          )}
-
-          {fragmentHtml ? (
-            <>
-              <div
-                class="generated-docs-content generated-guides-content"
-                data-generated-docs
-                set:html={fragmentHtml}
-              />
-              <GeneratedDocsStaticEnhancer />
-              <CodeApiTypeHover
-                client:idle
-                properties={configurationProperties}
-              />
-            </>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Guide content unavailable</CardTitle>
-                <CardDescription>
-                  This variant was listed but no generated fragment exists for
-                  the current build.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          )}
-          {props.guide.categories[0] && props.related.length > 0 && (
-            <footer class="mt-12 border-t pt-8">
-              <h2 class="text-xl font-semibold tracking-tight">
-                More in {props.guide.categories[0]}
-              </h2>
-              <ul class="mt-4 grid list-none gap-2 p-0">
-                {props.related.map((relatedGuide) => (
-                  <li>
-                    <a
-                      href={withBasePath(relatedGuide.path)}
-                      class="text-[0.95rem] no-underline hover:text-brand hover:underline"
-                    >
-                      {relatedGuide.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={withBasePath(
-                  guideCategoryPath(props.guide.categories[0], GUIDES_ROOT),
-                )}
-                class="mt-4 inline-block text-sm text-muted-foreground no-underline transition-colors hover:text-foreground"
-              >
-                All {props.guide.categories[0]} guides →
-              </a>
-            </footer>
-          )}
-        </article>
-        {currentGuideSectionLinks.length > 0 && (
-          <aside
-            class="hidden min-w-0 lg:block"
-            aria-label="In this section"
-            data-guide-page-index
-          >
-            <div
-              class="sticky top-[calc(var(--topbar-height)+24px)] max-h-[calc(100vh-var(--topbar-height)-48px)] overflow-y-auto pb-7 pr-6 font-[var(--shell-font)] [scrollbar-width:thin]"
-              data-guide-page-index-inner
-            >
-              <div class="mb-2 flex items-center justify-between gap-2 text-[0.83rem] font-semibold leading-[1.4] text-foreground">
-                <span>In this section</span>
-                <a
-                  class="inline-grid size-6 flex-none place-items-center rounded-md text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                  href={`#${pageIndexSections[0].rootId}`}
-                  title="Back to top"
-                  aria-label="Back to top"
-                  data-guide-page-index-top
-                >
-                  <ArrowUp className="size-3.5" aria-hidden="true" />
-                </a>
-              </div>
-              <nav
-                class="grid gap-px border-l border-border pl-2.5"
-                aria-label="Current guide sections"
-                data-guide-page-index-nav
-              >
-                {
-                  /* The whole outline, not just the active root's subsections:
-                     limited to one root, the panel read as the entire guide. */
-                  pageIndexSections.map((section) => (
-                    <a
-                      href={`#${section.id}`}
-                      aria-label={section.label}
-                      class:list={[
-                        "relative block min-w-0 rounded-md py-1 pr-2 text-[0.78rem] leading-[1.4] break-words no-underline hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&.active]:font-medium [&.active]:text-foreground [&.active]:before:absolute [&.active]:before:bottom-[7px] [&.active]:before:left-[-11px] [&.active]:before:top-[7px] [&.active]:before:w-0.5 [&.active]:before:rounded-full [&.active]:before:bg-brand [&.active]:before:content-['']",
-                        section.level === 0
-                          ? "font-medium text-foreground/90"
-                          : "text-muted-foreground",
-                        section.level === 0 && "pl-2",
-                        section.level === 1 && "pl-3.5",
-                        section.level === 2 && "pl-5",
-                        section.level >= 3 && "pl-[1.625rem]",
-                      ]}
-                      data-guide-page-index-link
-                      data-root-id={section.rootId}
-                      data-section-id={section.id}
-                    >
-                      {section.label}
-                    </a>
-                  ))
-                }
-              </nav>
-            </div>
-          </aside>
-        )}
-      </main>
-      <script>import "@/scripts/generated-guides-page-index";</script>
-      <script>import "@/scripts/guide-variant-persistence";</script>
-    </WebLayout>
-  )
-}
+                ))
+              }
+            </nav>
+          </div>
+        </aside>
+      )}
+    </main>
+    <script>
+      import "@/scripts/generated-guides-page-index";
+    </script>
+    <script>
+      import "@/scripts/guide-variant-persistence";
+    </script>
+  </WebLayout>
+)}

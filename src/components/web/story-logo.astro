@@ -46,41 +46,39 @@ const darkSource = logoSource(logoDark);
 const alt = `${organization} logo`;
 ---
 
-{
-  lightSource && (
-    <div class={box}>
-      <span class={frame}>
+{lightSource && (
+  <div class={box}>
+    <span class={frame}>
+      <img
+        src={lightSource.src}
+        srcset={lightSource.srcset}
+        sizes={lightSource.sizes}
+        alt={alt}
+        class:list={[
+          "max-h-full max-w-full object-contain object-left",
+          logoClass,
+          darkSource && "dark:hidden",
+          invertOnDark && !darkSource && "dark:invert",
+        ]}
+        loading="lazy"
+        width={lightSource.width}
+        height={lightSource.height}
+      />
+      {darkSource && (
         <img
-          src={lightSource.src}
-          srcset={lightSource.srcset}
-          sizes={lightSource.sizes}
+          src={darkSource.src}
+          srcset={darkSource.srcset}
+          sizes={darkSource.sizes}
           alt={alt}
           class:list={[
-            "max-h-full max-w-full object-contain object-left",
+            "hidden max-h-full max-w-full object-contain object-left dark:block",
             logoClass,
-            darkSource && "dark:hidden",
-            invertOnDark && !darkSource && "dark:invert",
           ]}
           loading="lazy"
-          width={lightSource.width}
-          height={lightSource.height}
+          width={darkSource.width}
+          height={darkSource.height}
         />
-        {darkSource && (
-          <img
-            src={darkSource.src}
-            srcset={darkSource.srcset}
-            sizes={darkSource.sizes}
-            alt={alt}
-            class:list={[
-              "hidden max-h-full max-w-full object-contain object-left dark:block",
-              logoClass,
-            ]}
-            loading="lazy"
-            width={darkSource.width}
-            height={darkSource.height}
-          />
-        )}
-      </span>
-    </div>
-  )
-}
+      )}
+    </span>
+  </div>
+)}

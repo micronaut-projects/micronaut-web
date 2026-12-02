@@ -177,8 +177,7 @@ const referenceLinks = projectReferenceLinks(project, {
       ]}
     >
       <div class:list={["min-w-0", !generatedDocHtml && "xl:px-14"]}>
-        {
-          /* Below xl, where the section rail is hidden, the references sit
+        {/* Below xl, where the section rail is hidden, the references sit
              where the reader starts, at the top of the page. From sm up, once
              the reader scrolls past them, the row docks in the bottom-right
              corner, so every chapter is one click from the API and
@@ -188,8 +187,7 @@ const referenceLinks = projectReferenceLinks(project, {
              in flow: docked, the pair wraps and would cover the prose it sits
              over. From xl up they stack at the foot of the section rail. The
              version rides along: a reader deep in a chapter needs to know
-             which release of the module the page documents. */
-        }
+             which release of the module the page documents. */}
         <div
           data-docs-reference-links
           class="group/references mb-6 sm:mb-4 sm:min-h-8 xl:hidden"
@@ -200,26 +198,24 @@ const referenceLinks = projectReferenceLinks(project, {
             links={referenceLinks}
           />
         </div>
-        {
-          !generatedDocHtml && (
-            <header id={`${project.slug}-docs`} class="mb-7 scroll-mt-24">
-              <div class="flex items-center gap-3">
-                <IconBadge
-                  name={project.icon}
-                  size="lg"
-                  themeTreatment={project.iconThemeTreatment || "auto"}
-                />
-                <h1 class="text-3xl font-bold tracking-tight md:text-4xl">
-                  {project.shortName}
-                </h1>
-              </div>
-              <p class="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-                {project.longDescription}
-              </p>
-              <ProjectReferenceLinks references={project.references} />
-            </header>
-          )
-        }
+        {!generatedDocHtml && (
+          <header id={`${project.slug}-docs`} class="mb-7 scroll-mt-24">
+            <div class="flex items-center gap-3">
+              <IconBadge
+                name={project.icon}
+                size="lg"
+                themeTreatment={project.iconThemeTreatment || "auto"}
+              />
+              <h1 class="text-3xl font-bold tracking-tight md:text-4xl">
+                {project.shortName}
+              </h1>
+            </div>
+            <p class="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+              {project.longDescription}
+            </p>
+            <ProjectReferenceLinks references={project.references} />
+          </header>
+        )}
         {
           /* The sidebar rails are xl-only, so below that this disclosure is
              the page's whole outline — every chapter with its subsections,
@@ -267,142 +263,126 @@ const referenceLinks = projectReferenceLinks(project, {
             </aside>
           )
         }
-        {
-          generatedDocHtml ? (
-            <>
-              <div
-                class="generated-docs-content"
-                data-generated-docs={project.slug}
-                data-generated-docs-moved={
-                  movedSections.length
-                    ? JSON.stringify(movedSections)
-                    : undefined
-                }
-                set:html={generatedDocHtml}
-              />
-              <GeneratedDocsStaticEnhancer />
-              <CodeApiTypeHover
-                client:idle
-                properties={configurationProperties}
-              />
-            </>
-          ) : (
-            <>
-              <div class="grid gap-8 text-base leading-7">
-                {project.sections.map((section) => (
-                  <section id={section.id} class="scroll-mt-24">
-                    <h2 class="text-2xl font-semibold tracking-tight">
-                      {section.number}. {section.title}
-                    </h2>
-                    <p class="mt-3 max-w-3xl text-muted-foreground">
-                      {section.summary}
-                    </p>
-                    <Card className="mt-4">
-                      <CardHeader>
-                        <CardTitle className="text-base">
-                          {section.title}
-                        </CardTitle>
-                        <CardDescription>
-                          {project.displayName} reference entry.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <p>
-                          This lightweight docs page is ready for generated
-                          module documentation, API references, configuration
-                          pages, and search entries while preserving the shared
-                          Micronaut web styling.
-                        </p>
-                        <div class="mt-4 overflow-hidden rounded-lg border bg-muted/50">
-                          <pre
-                            class="overflow-x-auto p-4 text-sm leading-7"
-                            set:html={projectCoordinatesHtml}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </section>
-                ))}
-              </div>
-            </>
-          )
-        }
-        {
-          /* The pinned row is sm-and-up only, so after a long chapter a
-             phone reader gets the references again without scrolling back. */
-        }
+        {generatedDocHtml ? (
+          <>
+            <div
+              class="generated-docs-content"
+              data-generated-docs={project.slug}
+              data-generated-docs-moved={
+                movedSections.length ? JSON.stringify(movedSections) : undefined
+              }
+              set:html={generatedDocHtml}
+            />
+            <GeneratedDocsStaticEnhancer />
+            <CodeApiTypeHover
+              client:idle
+              properties={configurationProperties}
+            />
+          </>
+        ) : (
+          <>
+            <div class="grid gap-8 text-base leading-7">
+              {project.sections.map((section) => (
+                <section id={section.id} class="scroll-mt-24">
+                  <h2 class="text-2xl font-semibold tracking-tight">
+                    {section.number}. {section.title}
+                  </h2>
+                  <p class="mt-3 max-w-3xl text-muted-foreground">
+                    {section.summary}
+                  </p>
+                  <Card className="mt-4">
+                    <CardHeader>
+                      <CardTitle className="text-base">
+                        {section.title}
+                      </CardTitle>
+                      <CardDescription>
+                        {project.displayName} reference entry.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <p>
+                        This lightweight docs page is ready for generated module
+                        documentation, API references, configuration pages, and
+                        search entries while preserving the shared Micronaut web
+                        styling.
+                      </p>
+                      <div class="mt-4 overflow-hidden rounded-lg border bg-muted/50">
+                        <pre
+                          class="overflow-x-auto p-4 text-sm leading-7"
+                          set:html={projectCoordinatesHtml}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+        {/* The pinned row is sm-and-up only, so after a long chapter a
+             phone reader gets the references again without scrolling back. */}
         <nav
           aria-label="Reference documentation"
           class="mt-8 flex flex-wrap gap-2 sm:hidden"
         >
-          {
-            referenceLinks.map((reference) => (
-              <a
-                href={reference.href}
-                target={reference.external ? "_blank" : undefined}
-                rel={reference.external ? "noreferrer" : undefined}
-                class:list={buttonVariants({ size: "sm", variant: "outline" })}
-              >
-                {reference.label}
-              </a>
-            ))
-          }
+          {referenceLinks.map((reference) => (
+            <a
+              href={reference.href}
+              target={reference.external ? "_blank" : undefined}
+              rel={reference.external ? "noreferrer" : undefined}
+              class:list={buttonVariants({ size: "sm", variant: "outline" })}
+            >
+              {reference.label}
+            </a>
+          ))}
         </nav>
       </div>
-      {
-        /* One grid child, so both rails stay in the side column: a second
+      {/* One grid child, so both rails stay in the side column: a second
           top-level child would auto-place into the content column's next row
           and overlap the prose. The wrapper is the stretched grid item, so the
           rail inside it has to claim that height too: sticky can only travel
           inside its own containing block, and an auto-height <aside> gives it
-          nowhere to go. */
-      }
+          nowhere to go. */}
       <div class="min-w-0">
         <aside class="hidden h-full xl:block">
-          {
-            /* The rail fills the viewport under the topbar and the references
+          {/* The rail fills the viewport under the topbar and the references
                sit at its foot, level with the docs sidebar's footer. The
                section list scrolls on its own, so a long one never pushes the
-               references off the bottom of the rail. */
-          }
-          <div
-            class="sticky top-[calc(var(--topbar-height)+24px)] flex h-[calc(100svh-var(--topbar-height)-32px)] flex-col gap-6 pl-2.5 pr-6"
-          >
-            {
-              currentSectionLinks.length > 0 && (
-                <nav
-                  class="flex min-h-0 flex-col gap-1.5 text-[0.82rem]"
-                  aria-label="In this section"
-                  data-docs-current-section-index
-                  hidden={initialCurrentSectionIndexHidden}
+               references off the bottom of the rail. */}
+          <div class="sticky top-[calc(var(--topbar-height)+24px)] flex h-[calc(100svh-var(--topbar-height)-32px)] flex-col gap-6 pl-2.5 pr-6">
+            {currentSectionLinks.length > 0 && (
+              <nav
+                class="flex min-h-0 flex-col gap-1.5 text-[0.82rem]"
+                aria-label="In this section"
+                data-docs-current-section-index
+                hidden={initialCurrentSectionIndexHidden}
+              >
+                <h2 class="font-medium">In this section</h2>
+                <Separator className="opacity-70" />
+                <div
+                  class="grid min-h-0 gap-1.5 overflow-y-auto [scrollbar-width:thin]"
+                  data-docs-scroll-container
                 >
-                  <h2 class="font-medium">In this section</h2>
-                  <Separator className="opacity-70" />
-                  <div
-                    class="grid min-h-0 gap-1.5 overflow-y-auto [scrollbar-width:thin]"
-                    data-docs-scroll-container
-                  >
-                    {currentSectionLinks.map((section) => (
-                      <a
-                        href={`#${section.id}`}
-                        data-docs-current-section-link
-                        data-docs-scroll-link
-                        data-docs-section-root-id={section.parentId}
-                        hidden={section.parentId !== initialRootId}
-                        class:list={[
-                          "relative rounded-md py-1.5 pr-2 leading-5 break-words text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground data-[active=true]:bg-accent data-[active=true]:font-medium data-[active=true]:text-foreground [&.active]:bg-accent [&.active]:font-medium [&.active]:text-foreground",
-                          section.indent <= 2 && "pl-2 text-[0.8rem]",
-                          section.indent === 3 && "pl-4 text-[0.78rem]",
-                          section.indent >= 4 && "pl-6 text-[0.76rem]",
-                        ]}
-                      >
-                        {section.label}
-                      </a>
-                    ))}
-                  </div>
-                </nav>
-              )
-            }
+                  {currentSectionLinks.map((section) => (
+                    <a
+                      href={`#${section.id}`}
+                      data-docs-current-section-link
+                      data-docs-scroll-link
+                      data-docs-section-root-id={section.parentId}
+                      hidden={section.parentId !== initialRootId}
+                      class:list={[
+                        "relative rounded-md py-1.5 pr-2 leading-5 break-words text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground data-[active=true]:bg-accent data-[active=true]:font-medium data-[active=true]:text-foreground [&.active]:bg-accent [&.active]:font-medium [&.active]:text-foreground",
+                        section.indent <= 2 && "pl-2 text-[0.8rem]",
+                        section.indent === 3 && "pl-4 text-[0.78rem]",
+                        section.indent >= 4 && "pl-6 text-[0.76rem]",
+                      ]}
+                    >
+                      {section.label}
+                    </a>
+                  ))}
+                </div>
+              </nav>
+            )}
             <DocsReferenceLinks
               project={project.shortName}
               version={project.version}
@@ -416,8 +396,6 @@ const referenceLinks = projectReferenceLinks(project, {
   </DocsShell>
 </WebLayout>
 
-{
-  generatedDocHtml && (
-    <script>import "@/scripts/generated-docs-hash-aligner";</script>
-  )
-}
+{generatedDocHtml && <script>
+  import "@/scripts/generated-docs-hash-aligner";
+</script>}

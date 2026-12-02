@@ -43,29 +43,27 @@ const showMoreHref = withSurfacePath(
       <h2 class="docs-related-guides-heading">Latest guides</h2>
     </summary>
     <div class="docs-related-guides-grid" data-docs-related-guides-grid>
-      {
-        [0, 1, 2].map(() => (
-          <Card className="docs-related-guide-card" aria-hidden="true">
-            <CardHeader>
-              <div class="docs-related-guide-skeleton-badges">
-                <Skeleton className="docs-related-guide-skeleton-badge-primary" />
-                <Skeleton className="docs-related-guide-skeleton-badge-secondary" />
-              </div>
-              <Skeleton className="docs-related-guide-skeleton-title" />
-              <div class="docs-related-guide-skeleton-description">
-                <Skeleton className="docs-related-guide-skeleton-line-full" />
-                <Skeleton className="docs-related-guide-skeleton-line-short" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="docs-related-guide-skeleton-meta" />
-            </CardContent>
-            <CardFooter>
-              <Skeleton className="docs-related-guide-skeleton-button" />
-            </CardFooter>
-          </Card>
-        ))
-      }
+      {[0, 1, 2].map(() => (
+        <Card className="docs-related-guide-card" aria-hidden="true">
+          <CardHeader>
+            <div class="docs-related-guide-skeleton-badges">
+              <Skeleton className="docs-related-guide-skeleton-badge-primary" />
+              <Skeleton className="docs-related-guide-skeleton-badge-secondary" />
+            </div>
+            <Skeleton className="docs-related-guide-skeleton-title" />
+            <div class="docs-related-guide-skeleton-description">
+              <Skeleton className="docs-related-guide-skeleton-line-full" />
+              <Skeleton className="docs-related-guide-skeleton-line-short" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="docs-related-guide-skeleton-meta" />
+          </CardContent>
+          <CardFooter>
+            <Skeleton className="docs-related-guide-skeleton-button" />
+          </CardFooter>
+        </Card>
+      ))}
     </div>
   </details>
 
@@ -77,7 +75,9 @@ const showMoreHref = withSurfacePath(
             <Badge variant="outline" data-related-guide-badge />
           </div>
           <CardTitle className="docs-related-guide-title">
-            <a class="docs-related-guide-title-link" data-related-guide-title
+            <a
+              class="docs-related-guide-title-link"
+              data-related-guide-title
             ></a>
           </CardTitle>
           <CardDescription

@@ -124,33 +124,28 @@ const structuredData = {
     <meta name="color-scheme" content="light dark" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={resolvedCanonicalUrl} />
-    {
-      surface === "main" && (
-        <>
-          <link
-            rel="alternate"
-            type="application/rss+xml"
-            title="Micronaut Blog"
-            href={canonicalSurfaceUrl("main", "/rss.xml")}
-          />
-          <link
-            rel="alternate"
-            type="application/rss+xml"
-            title="Micronaut Announcements"
-            href={canonicalSurfaceUrl("main", "/announcements/rss.xml")}
-          />
-          <link
-            rel="alternate"
-            type="application/rss+xml"
-            title="Micronaut Security Announcements"
-            href={canonicalSurfaceUrl(
-              "main",
-              "/security-announcements/rss.xml",
-            )}
-          />
-        </>
-      )
-    }
+    {surface === "main" && (
+      <>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Micronaut Blog"
+          href={canonicalSurfaceUrl("main", "/rss.xml")}
+        />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Micronaut Announcements"
+          href={canonicalSurfaceUrl("main", "/announcements/rss.xml")}
+        />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Micronaut Security Announcements"
+          href={canonicalSurfaceUrl("main", "/security-announcements/rss.xml")}
+        />
+      </>
+    )}
     <meta property="og:type" content={pageType} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content="en_US" />
@@ -161,11 +156,9 @@ const structuredData = {
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={SITE_NAME} />
-    {
-      publishedTime && (
-        <meta property="article:published_time" content={publishedTime} />
-      )
-    }
+    {publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -272,63 +265,57 @@ const structuredData = {
       rel="icon"
       href={withBasePath("/micronaut-assets/icons/micronaut-sally.svg")}
     />
-    {
-      !hideHeader && shouldUseRemoteHeader && (
-        <link
-          rel="stylesheet"
-          href={remoteHeaderStyleUrl}
-          data-micronaut-site-header-style
-        />
-      )
-    }
+    {!hideHeader && shouldUseRemoteHeader && (
+      <link
+        rel="stylesheet"
+        href={remoteHeaderStyleUrl}
+        data-micronaut-site-header-style
+      />
+    )}
     <title>{title}</title>
   </head>
   <body>
     <div class="min-h-screen bg-background text-foreground">
-      {
-        !hideHeader && shouldUseRemoteHeader && (
-          <>
-            <div
-              id="micronaut-site-header"
-              data-micronaut-site-header
-              data-surface={surface}
-              data-main-url={externalSurfaceUrls.main}
-              data-docs-url={externalSurfaceUrls.docs}
-              data-guides-url={externalSurfaceUrls.guides}
-              data-docs-search-index-url={docsSearchIndexUrl}
-              data-site-search-index-url={siteSearchIndexUrl}
-              data-guides-manifest-url={guidesManifestUrl}
-              class={siteHeaderFrameClass}
-            >
-              <SiteHeader
-                docsSearchIndexUrl={docsSearchIndexUrl}
-                guidesManifestUrl={guidesManifestUrl}
-                siteSearchIndexUrl={siteSearchIndexUrl}
-                navigationUrls={externalSurfaceUrls}
-                surface={surface}
-              />
-            </div>
-            <script type="module" src={remoteHeaderScriptUrl} />
-          </>
-        )
-      }
-      {
-        !hideHeader && !shouldUseRemoteHeader && (
-          <div class={siteHeaderFrameClass}>
+      {!hideHeader && shouldUseRemoteHeader && (
+        <>
+          <div
+            id="micronaut-site-header"
+            data-micronaut-site-header
+            data-surface={surface}
+            data-main-url={externalSurfaceUrls.main}
+            data-docs-url={externalSurfaceUrls.docs}
+            data-guides-url={externalSurfaceUrls.guides}
+            data-docs-search-index-url={docsSearchIndexUrl}
+            data-site-search-index-url={siteSearchIndexUrl}
+            data-guides-manifest-url={guidesManifestUrl}
+            class={siteHeaderFrameClass}
+          >
             <SiteHeader
-              surface={surface}
+              docsSearchIndexUrl={docsSearchIndexUrl}
               guidesManifestUrl={guidesManifestUrl}
               siteSearchIndexUrl={siteSearchIndexUrl}
-              isBlogRoute={
-                routePath === "/blog" || routePath.startsWith("/blog/")
-              }
-              isReleasesRoute={routePath === "/category/release-announcements"}
-              mainSitePages={mainSitePages}
-              client:load
+              navigationUrls={externalSurfaceUrls}
+              surface={surface}
             />
           </div>
-        )
-      }
+          <script type="module" src={remoteHeaderScriptUrl} />
+        </>
+      )}
+      {!hideHeader && !shouldUseRemoteHeader && (
+        <div class={siteHeaderFrameClass}>
+          <SiteHeader
+            surface={surface}
+            guidesManifestUrl={guidesManifestUrl}
+            siteSearchIndexUrl={siteSearchIndexUrl}
+            isBlogRoute={
+              routePath === "/blog" || routePath.startsWith("/blog/")
+            }
+            isReleasesRoute={routePath === "/category/release-announcements"}
+            mainSitePages={mainSitePages}
+            client:load
+          />
+        </div>
+      )}
       <slot />
     </div>
   </body>
