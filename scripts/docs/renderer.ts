@@ -1,3 +1,4 @@
+import type { Registry } from "@asciidoctor/core";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -5,9 +6,11 @@ import { micronautExtensionRegistry } from "../asciidoc/extensions/index.ts";
 import { renderAsciiDoc } from "../asciidoc/rendering.ts";
 import { isMavenSiteDescriptor } from "./docs-source.ts";
 import {
-  mavenSiteAsciidocDirectory,
   mavenSiteAttributes,
-  readMavenSiteNavigation,
+  readMavenSite,
+  type MavenSitePage,
+  readMavenSitePage,
+  registerMavenSiteIncludeGuard,
   renamedIds,
   rewriteMavenSiteLinks,
 } from "./maven-site.ts";
@@ -84,6 +87,7 @@ export async function renderProject(
     ...(isMavenSiteDescriptor(project.docsSourceFile)
       ? await mavenSiteAttributes(
           path.join(submoduleDirectory, project.docsSourceFile!),
+          submoduleDirectory,
         )
       : project.docsSourceFile
         ? await singleDocumentAttributes(submoduleDirectory, projectProperties)
@@ -215,30 +219,51 @@ async function renderMavenSite(
   const { project, claimedIds } = context;
   const descriptorFile = project.docsSourceFile!;
   const siteDescriptor = path.join(context.submoduleDirectory, descriptorFile);
-  const asciidocDirectory = mavenSiteAsciidocDirectory(siteDescriptor);
   const sourceDirectory = path.posix.join(
     path.posix.dirname(descriptorFile),
     "asciidoc",
   );
   const publishedSiteUrl = project.publishedGuideUrl || "";
-  const menus = await readMavenSiteNavigation(siteDescriptor, {
+  const site = await readMavenSite(siteDescriptor, {
+    checkoutRoot: context.submoduleDirectory,
     strict: context.renderOptions.strict,
   });
-  const pages = menus.flatMap((menu) => menu.pages);
+  const { menus } = site;
+  const entries = menus.flatMap((menu) => menu.pages);
+  const pages = entries.filter(
+    (page, index) =>
+      entries.findIndex((entry) => entry.href === page.href) === index,
+  );
 
   // Every section id is claimed before any page renders, so a content heading
   // can never take one and a link to a later page already knows its target.
+  // A page listed under more than one menu renders once, at its first entry;
+  // each later entry gets a section of its own that points there, so every
+  // heading on the page keeps a distinct id and links never jump between
+  // two copies of the same content.
   const menuIds = menus.map((menu) =>
     claimId(sectionSlug(menu.title), project.slug, claimedIds),
   );
-  const pageIds = new Map<string, string>();
-  for (const page of pages) {
-    if (!pageIds.has(page.href)) {
-      pageIds.set(
-        page.href,
-        claimId(sectionSlug(page.title), project.slug, claimedIds),
-      );
-    }
+  const entryIds = new Map<MavenSitePage, string>();
+  for (const entry of entries) {
+    entryIds.set(
+      entry,
+      claimId(sectionSlug(entry.title), project.slug, claimedIds),
+    );
+  }
+  const pageIds = new Map(
+    pages.map((page) => [page.href, entryIds.get(page)!]),
+  );
+  // Site pages are plain AsciiDoc: the Micronaut guide macros, which read
+  // project files of their own, are not registered for them. Includes resolve
+  // from the asciidoc directory, in safe mode, and must stay inside it.
+  const siteRegistry = asciidoctor.Extensions.create();
+  if (site.asciidocDirectory) {
+    registerMavenSiteIncludeGuard(
+      asciidoctor,
+      siteRegistry,
+      site.asciidocDirectory,
+    );
   }
   // Every page renders and takes its final ids before any link between pages
   // is rewritten, so a link into another page reaches the element it names
@@ -251,9 +276,6 @@ async function renderMavenSite(
     { sectionId: string; ids: Map<string, string> }
   >();
   for (const page of pages) {
-    if (bodies.has(page.href)) {
-      continue;
-    }
     if (!page.sourceFile) {
       bodies.set(page.href, generatedMavenSitePage(page, publishedSiteUrl));
       continue;
@@ -261,11 +283,12 @@ async function renderMavenSite(
     const converted = await convertSource(
       asciidoctor,
       context,
-      await fs.readFile(path.join(asciidocDirectory, page.sourceFile), "utf8"),
+      // Read from the real path the navigation verified, and only from there.
+      await readMavenSitePage(site, page),
       path.posix.join(sourceDirectory, page.sourceFile),
       {
-        // Site pages are confined to the synced source tree: an include that
-        // reaches above it is refused rather than read.
+        baseDirectory: site.asciidocDirectory,
+        extensionRegistry: siteRegistry,
         safe: "safe",
       },
     );
@@ -288,23 +311,29 @@ async function renderMavenSite(
       titleHtml: html(menu.title),
     })}\n`;
     for (const [pageIndex, page] of menu.pages.entries()) {
-      const sourcePath = page.sourceFile
-        ? path.posix.join(sourceDirectory, page.sourceFile)
-        : undefined;
+      const sectionId = entryIds.get(page)!;
+      const firstId = pageIds.get(page.href)!;
+      const repeated = sectionId !== firstId;
+      const sourcePath =
+        page.sourceFile && !repeated
+          ? path.posix.join(sourceDirectory, page.sourceFile)
+          : undefined;
       const heading = sectionHeading({
         editUrl: sourcePath
           ? sourceDocsEditUrl(project, sourcePath)
           : undefined,
         headingLevel: 2,
         number: `${menuIndex + 1}.${pageIndex + 1}`,
-        sectionId: pageIds.get(page.href)!,
+        sectionId,
         titleHtml: html(page.title),
       });
       const body = bodies.get(page.href)!;
       content += `${heading}\n${
-        page.sourceFile
-          ? rewriteMavenSiteLinks(body, page, anchors, publishedSiteUrl)
-          : body
+        repeated
+          ? repeatedMavenSitePage(firstId, entries, entryIds, menus)
+          : page.sourceFile
+            ? rewriteMavenSiteLinks(body, page, anchors, publishedSiteUrl)
+            : body
       }\n`;
     }
   }
@@ -321,6 +350,22 @@ function generatedMavenSitePage(
   const href = `${publishedSiteUrl.replace(/\/+$/, "")}/${page.href}`;
   return `<div class="paragraph">
 <p>Maven generates this reference from the plugin's goal descriptors when it builds the plugin site. Read <a href="${attribute(href)}">${html(page.title)}</a> on the published Micronaut Maven Plugin site.</p>
+</div>`;
+}
+
+// A later navigation entry for a page that already rendered under an earlier
+// menu: its section keeps the entry in the navigation and points at the page.
+function repeatedMavenSitePage(
+  firstId: string,
+  entries: MavenSitePage[],
+  entryIds: ReadonlyMap<MavenSitePage, string>,
+  menus: { title: string; pages: MavenSitePage[] }[],
+): string {
+  const first = entries.find((entry) => entryIds.get(entry) === firstId)!;
+  const menuIndex = menus.findIndex((menu) => menu.pages.includes(first));
+  const number = `${menuIndex + 1}.${menus[menuIndex].pages.indexOf(first) + 1}`;
+  return `<div class="paragraph">
+<p>This page is also listed under ${html(menus[menuIndex].title)}: see <a href="#${attribute(firstId)}">${html(number)} ${html(first.title)}</a>.</p>
 </div>`;
 }
 
@@ -350,7 +395,15 @@ function convertSource(
   context: DocsRenderContext,
   source: string,
   sourceFile: string,
-  { safe }: { safe?: "safe" } = {},
+  {
+    baseDirectory = context.submoduleDirectory,
+    extensionRegistry,
+    safe,
+  }: {
+    baseDirectory?: string;
+    extensionRegistry?: Registry;
+    safe?: "safe";
+  } = {},
 ): Promise<string> {
   return renderAsciiDoc({
     asciidoctor,
@@ -360,10 +413,12 @@ function convertSource(
     convertOptions: {
       ...(safe ? { safe } : {}),
       attributes: context.attributes,
-      base_dir: context.submoduleDirectory,
-      extension_registry: micronautExtensionRegistry(asciidoctor, context, {
-        snippetSamples: docsSnippetSamples,
-      }),
+      base_dir: baseDirectory,
+      extension_registry:
+        extensionRegistry ||
+        micronautExtensionRegistry(asciidoctor, context, {
+          snippetSamples: docsSnippetSamples,
+        }),
     },
     fatalDiagnostic: isFatalDocsDiagnostic,
     ignoredDiagnostic: isIgnoredDocsDiagnostic,

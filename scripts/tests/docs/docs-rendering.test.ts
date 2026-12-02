@@ -269,6 +269,8 @@ describe("renderProject", () => {
       "    </menu>",
       '    <menu name="Examples">',
       '      <item name="Running &amp; debugging" href="examples/run.html"/>',
+      // The same page listed under a second menu.
+      '      <item name="Introduction" href="index.html"/>',
       "    </menu>",
       '    <menu ref="reports"/>',
       "  </body>",
@@ -297,6 +299,8 @@ describe("renderProject", () => {
         "",
         "Its link:examples/run.html#_usage[usage] differs from <<_usage,ours>>.",
         "",
+        "Escaped: link:examples/run.html#caf%C3%A9[accented] and link:examples/run.html#caf%E9%[malformed].",
+        "",
         "== Usage",
         "",
         '[source,xml,subs="verbatim,attributes"]',
@@ -316,6 +320,9 @@ describe("renderProject", () => {
         "== Usage",
         "",
         "Run it.",
+        "",
+        "[[café]]",
+        "Accented anchor.",
       ],
     );
 
@@ -347,8 +354,27 @@ describe("renderProject", () => {
         "2 fixture-goals 1.2 Goals",
         "1 fixture-examples 2 Examples",
         "2 fixture-running-debugging 2.1 Running &amp; debugging",
+        "2 fixture-introduction-2 2.2 Introduction",
       ],
     );
+    // A page listed twice renders once; its second entry points at the first,
+    // and no id appears twice on the page.
+    assert.equal(html.match(/Maven plugin for fixtures\./g)?.length, 1);
+    assert.match(
+      html,
+      /also listed under Overview: see <a href="#fixture-introduction">1\.1 Introduction<\/a>/,
+    );
+    const ids = [...html.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    assert.deepEqual(
+      ids.filter((id, index) => ids.indexOf(id) !== index),
+      [],
+    );
+    // Percent-escaped fragments name the destination's ids; a malformed one
+    // falls back to the destination page.
+    assert.match(html, /href="#fixture-café">accented</);
+    assert.match(html, /href="#fixture-running-debugging">malformed</);
     assert.match(html, /Maven plugin for fixtures\./);
     const [usage] = snippetCards(html);
     assert.match(usage.activeCode, /<version>1\.2\.3<\/version>/);
