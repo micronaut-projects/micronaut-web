@@ -2,7 +2,7 @@ import {
   readSharedPreferenceCookie,
   sharedPreferenceCookie,
   writeSharedPreferenceCookie,
-} from "@/lib/shared-preference-cookie";
+} from "./shared-preference-cookie.ts";
 
 export type BuildTool = "gradle" | "maven";
 
@@ -39,7 +39,16 @@ export function readBuildToolCookiePreference(): BuildTool | undefined {
 }
 
 export function saveBuildToolPreference(buildTool: BuildTool): void {
+  persistBuildToolPreference(buildTool);
+  notifyBuildToolChange(buildTool);
+}
+
+/** Stores without notifying; see `persistProgrammingLanguagePreference`. */
+export function persistBuildToolPreference(buildTool: BuildTool): void {
   writeSharedPreferenceCookie(BUILD_TOOL_COOKIE_NAME, buildTool);
+}
+
+export function notifyBuildToolChange(buildTool: BuildTool): void {
   window.dispatchEvent(
     new CustomEvent<{ buildTool: BuildTool }>(BUILD_TOOL_EVENT, {
       detail: { buildTool },

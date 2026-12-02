@@ -2,7 +2,7 @@ import {
   readSharedPreferenceCookie,
   sharedPreferenceCookie,
   writeSharedPreferenceCookie,
-} from "@/lib/shared-preference-cookie";
+} from "./shared-preference-cookie.ts";
 
 export type ProgrammingLanguage = "java" | "kotlin" | "groovy" | "python";
 
@@ -72,8 +72,26 @@ export function readProgrammingLanguageCookiePreference():
 export function saveProgrammingLanguagePreference(
   language: ProgrammingLanguage,
 ): void {
+  persistProgrammingLanguagePreference(language);
+  notifyProgrammingLanguageChange(language);
+}
+
+/**
+ * Stores the language without telling the page. Persistence and notification
+ * are separate so a listener that stores a derived preference never re-fires
+ * the event: whether a cookie write sticks (cookies may be disabled) must not
+ * decide whether a selection notifies the page once or forever.
+ */
+export function persistProgrammingLanguagePreference(
+  language: ProgrammingLanguage,
+): void {
   writeSharedPreferenceCookie(PROGRAMMING_LANGUAGE_COOKIE_NAME, language);
   document.documentElement.dataset.codeLanguage = language;
+}
+
+export function notifyProgrammingLanguageChange(
+  language: ProgrammingLanguage,
+): void {
   window.dispatchEvent(
     new CustomEvent<{ language: ProgrammingLanguage }>(
       PROGRAMMING_LANGUAGE_EVENT,

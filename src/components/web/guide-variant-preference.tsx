@@ -26,7 +26,6 @@ import {
 import {
   isProgrammingLanguage,
   PROGRAMMING_LANGUAGE_EVENT,
-  saveProgrammingLanguagePreference,
 } from "@/lib/programming-language-preference";
 import { cn } from "@/lib/utils";
 
@@ -80,11 +79,8 @@ export function GuideVariantPreferencePicker({
     const query = readCodePreferenceQuery();
     if (stored && (query.language || query.buildTool)) {
       const saved = normalizeGuidePreference(stored);
+      // Also writes the shared language cookie the docs snippets read.
       saveGuideVariantPreference(saved);
-      // Docs snippets read the shared language cookie, not this preference.
-      if (isProgrammingLanguage(saved.language)) {
-        saveProgrammingLanguagePreference(saved.language);
-      }
     }
     if (isConfigFormat(query.configFormat)) {
       saveConfigFormatPreference(query.configFormat);
@@ -111,9 +107,8 @@ export function GuideVariantPreferencePicker({
       }
       const guideLanguage = isGuideLanguage(language) ? language : "java";
       setPreference((current) => {
-        // Guard: if the guide picker itself fired this event (selectLanguage
-        // also calls saveProgrammingLanguagePreference), the preference is
-        // already correct — skip the redundant write.
+        // Guard: if the guide picker itself fired this event, the preference
+        // is already correct — skip the redundant write.
         if (current.language === guideLanguage) {
           return current;
         }
@@ -123,7 +118,9 @@ export function GuideVariantPreferencePicker({
         };
         // Persist outside the updater to avoid double-call in Strict Mode.
         // schedule as a microtask so the state update completes first.
-        Promise.resolve().then(() => saveGuideVariantPreference(next));
+        Promise.resolve().then(() =>
+          saveGuideVariantPreference(next, { notify: false }),
+        );
         return next;
       });
     }
@@ -142,7 +139,9 @@ export function GuideVariantPreferencePicker({
           language: current.language === "python" ? "java" : current.language,
           buildTool,
         };
-        Promise.resolve().then(() => saveGuideVariantPreference(next));
+        Promise.resolve().then(() =>
+          saveGuideVariantPreference(next, { notify: false }),
+        );
         return next;
       });
     }
@@ -189,15 +188,12 @@ export function GuideVariantPreferencePicker({
   }
 
   function selectLanguage(language: string) {
+    // Saving also writes and announces the shared language, so the header
+    // menu and docs snippets follow this choice.
     update({
       language,
       buildTool: buildToolFor(language, preference.buildTool),
     });
-    // Keep the global language cookie in sync so the navbar selector and the
-    // docs snippet enhancer both reflect this choice.
-    if (isProgrammingLanguage(language)) {
-      saveProgrammingLanguagePreference(language);
-    }
   }
 
   return (

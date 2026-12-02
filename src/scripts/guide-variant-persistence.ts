@@ -1,4 +1,4 @@
-import { readCodePreferenceQuery } from "@/lib/code-preference-query";
+import { readCodePreferenceQuery } from "../lib/code-preference-query.ts";
 import {
   GUIDE_VARIANT_PREFERENCE_EVENT,
   matchGuideVariant,
@@ -6,15 +6,18 @@ import {
   readGuideVariantPreference,
   saveGuideVariantPreference,
   type GuideVariantPreference,
-} from "@/lib/guide-variant-preference";
+} from "../lib/guide-variant-preference.ts";
 import {
   isProgrammingLanguage,
   PROGRAMMING_LANGUAGE_EVENT,
-  saveProgrammingLanguagePreference,
   type ProgrammingLanguage,
-} from "@/lib/programming-language-preference";
-import { readBuildToolCookiePreference } from "@/lib/build-tool-preference";
-import { resolveGuideVariantPreference } from "@/lib/guide-variant-resolver";
+} from "../lib/programming-language-preference.ts";
+import {
+  BUILD_TOOL_EVENT,
+  isBuildTool,
+  readBuildToolCookiePreference,
+} from "../lib/build-tool-preference.ts";
+import { resolveGuideVariantPreference } from "../lib/guide-variant-resolver.ts";
 
 function guideVariantLinks() {
   return Array.from(
@@ -58,7 +61,8 @@ window.addEventListener(GUIDE_VARIANT_PREFERENCE_EVENT, (event) => {
 });
 
 // Choosing a variant from the guide reader's "Different variants" list stores
-// the same preference the guides index uses for its "Read" links.
+// the same preference the guides index uses for its "Read" links, and tells
+// the page (header menu, snippets) once.
 document.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) {
@@ -72,15 +76,13 @@ document.addEventListener("click", (event) => {
   if (language && buildTool) {
     followingVariantLink = true;
     saveGuideVariantPreference({ language, buildTool });
-    if (isProgrammingLanguage(language)) {
-      saveProgrammingLanguagePreference(language);
-    }
   }
 });
 
 // When the global language changes (header menu, docs tab, guide picker),
 // update the guide preference, keeping the build tool where it pairs with the
 // new language: Python takes Pyronaut, the JVM languages Gradle or Maven.
+// `notify: false`: this only follows the event, so it must never re-fire it.
 window.addEventListener(PROGRAMMING_LANGUAGE_EVENT, (event) => {
   const detail = (event as CustomEvent<{ language?: ProgrammingLanguage }>)
     .detail;
@@ -93,20 +95,18 @@ window.addEventListener(PROGRAMMING_LANGUAGE_EVENT, (event) => {
     cookieBuildTool: readBuildToolCookiePreference(),
   });
   if (next) {
-    saveGuideVariantPreference(normalizeGuidePreference(next));
+    saveGuideVariantPreference(normalizeGuidePreference(next), {
+      notify: false,
+    });
   }
 });
 
-window.addEventListener("micronaut-web-build-tool-change", (event) => {
+window.addEventListener(BUILD_TOOL_EVENT, (event) => {
   const detail = (event as CustomEvent<{ buildTool?: string }>).detail;
-  if (detail?.buildTool !== "gradle" && detail?.buildTool !== "maven") {
+  if (!isBuildTool(detail?.buildTool)) {
     return;
   }
   const existing = readGuideVariantPreference();
-  // Saving a guide preference saves its build tool too, which fires this event.
-  if (existing?.buildTool === detail.buildTool) {
-    return;
-  }
   // Gradle and Maven do not build the Python variants.
   const currentLanguage =
     !existing?.language || existing.language === "python"
@@ -117,5 +117,6 @@ window.addEventListener("micronaut-web-build-tool-change", (event) => {
       language: currentLanguage,
       buildTool: detail.buildTool,
     }),
+    { notify: false },
   );
 });

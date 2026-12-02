@@ -1,17 +1,20 @@
+// Relative imports, so the node tests can load this module.
 import {
   isProgrammingLanguage,
+  notifyProgrammingLanguageChange,
+  persistProgrammingLanguagePreference,
   readProgrammingLanguageCookiePreference,
-  saveProgrammingLanguagePreference,
-} from "@/lib/programming-language-preference";
+} from "./programming-language-preference.ts";
 import {
   isBuildTool,
+  notifyBuildToolChange,
+  persistBuildToolPreference,
   readBuildToolCookiePreference,
-  saveBuildToolPreference,
-} from "@/lib/build-tool-preference";
-import { readCodePreferenceQuery } from "@/lib/code-preference-query";
-import { resolveGuideVariantPreference } from "@/lib/guide-variant-resolver";
+} from "./build-tool-preference.ts";
+import { readCodePreferenceQuery } from "./code-preference-query.ts";
+import { resolveGuideVariantPreference } from "./guide-variant-resolver.ts";
 
-export { matchGuideVariant } from "@/lib/guide-variant-resolver";
+export { matchGuideVariant } from "./guide-variant-resolver.ts";
 
 export type GuideVariantPreference = {
   language: string;
@@ -114,11 +117,18 @@ function readStoredGuideVariantPreference():
 /**
  * Saves the guide preference and mirrors it to the shared cookies, so every
  * surface, and the shared cookies' precedence in `readGuideVariantPreference`,
- * agree with the latest guide choice (Python included). The language cookie is
- * only rewritten when it changes, which ends the language-event round trip
- * through `guide-variant-persistence`.
+ * agree with the latest guide choice (Python included).
+ *
+ * A reader's own choice (`notify`, the default) also fires the language and
+ * build-tool events, so the header menu and docs snippets follow it. A
+ * listener of those events that derives a guide preference from them passes
+ * `notify: false`, so no listener ever re-fires them: one selection notifies
+ * the page once, whether or not the cookie writes stick.
  */
-export function saveGuideVariantPreference(preference: GuideVariantPreference) {
+export function saveGuideVariantPreference(
+  preference: GuideVariantPreference,
+  { notify = true }: { notify?: boolean } = {},
+) {
   try {
     localStorage.setItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
@@ -127,15 +137,17 @@ export function saveGuideVariantPreference(preference: GuideVariantPreference) {
   } catch {
     // The change event still updates the current page without storage.
   }
-
-  if (
-    isProgrammingLanguage(preference.language) &&
-    readProgrammingLanguageCookiePreference() !== preference.language
-  ) {
-    saveProgrammingLanguagePreference(preference.language);
+  const language = isProgrammingLanguage(preference.language)
+    ? preference.language
+    : undefined;
+  const buildTool = isBuildTool(preference.buildTool)
+    ? preference.buildTool
+    : undefined;
+  if (language) {
+    persistProgrammingLanguagePreference(language);
   }
-  if (isBuildTool(preference.buildTool)) {
-    saveBuildToolPreference(preference.buildTool);
+  if (buildTool) {
+    persistBuildToolPreference(buildTool);
   }
 
   window.dispatchEvent(
@@ -143,4 +155,10 @@ export function saveGuideVariantPreference(preference: GuideVariantPreference) {
       detail: preference,
     }),
   );
+  if (notify && language) {
+    notifyProgrammingLanguageChange(language);
+  }
+  if (notify && buildTool) {
+    notifyBuildToolChange(buildTool);
+  }
 }
