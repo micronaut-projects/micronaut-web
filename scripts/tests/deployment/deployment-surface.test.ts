@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { clientRedirectDocument } from "../../../src/lib/route-compatibility.ts";
 import { pruneSurface } from "../../prune-surface.ts";
+import { externalDocsRedirectProblems } from "../../shared/external-docs-redirects.ts";
 import { publishDocsSurface } from "../../publish-docs-surface.ts";
 import { publishDocsSnapshotRedirects } from "../../publish-docs-snapshot.ts";
 import { configurePagesDeployment } from "../../configure-pages-deployment.ts";
@@ -397,6 +398,98 @@ test("docs pruning publishes docs at the repository root", async (t) => {
   assert.match(
     await fs.readFile(path.join(dist, "latest.html"), "utf8"),
     /location\.replace/,
+  );
+});
+
+test("docs pruning keeps redirect stubs for externally published projects", async (t) => {
+  const dist = await fakeDist(t);
+  for (const [slug, destination] of [
+    ["pyronaut", "https://pyronaut.io/docs/"],
+    [
+      "platform",
+      "https://micronaut-projects.github.io/micronaut-platform/latest/guide/",
+    ],
+  ]) {
+    await writeTextFile(
+      dist,
+      `docs/${slug}/index.html`,
+      clientRedirectDocument(destination, slug),
+    );
+  }
+
+  await pruneSurface({
+    surface: "docs",
+    distDirectory: dist,
+    base: "/micronaut-docs/",
+    docsRoot: "/latest",
+    budgetMb: 1,
+  });
+
+  for (const [slug, destination] of [
+    ["pyronaut", "https://pyronaut.io/docs/"],
+    [
+      "platform",
+      "https://micronaut-projects.github.io/micronaut-platform/latest/guide/",
+    ],
+  ]) {
+    const stub = await fs.readFile(
+      path.join(dist, "latest", slug, "index.html"),
+      "utf8",
+    );
+    assert.match(stub, /<meta name="robots" content="noindex" \/>/);
+    assert.ok(
+      stub.includes(`location.replace(${JSON.stringify(destination)}`),
+      `${slug} still redirects to ${destination}`,
+    );
+  }
+});
+
+test("the build check requires noindex redirect stubs for externally published projects", async (t) => {
+  const dist = await temporaryDirectory(t);
+  const projects = [
+    { slug: "core" },
+    { slug: "pyronaut", externalUrl: "https://pyronaut.io/docs/" },
+    {
+      slug: "maven",
+      externalUrl:
+        "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+    },
+  ];
+  await writeTextFile(dist, "docs/core/index.html", "<p>Core</p>");
+  await writeTextFile(
+    dist,
+    "docs/pyronaut/index.html",
+    clientRedirectDocument("https://pyronaut.io/docs/", "Pyronaut"),
+  );
+  await writeTextFile(dist, "docs/maven/index.html", "<p>Placeholder</p>");
+  await writeTextFile(
+    dist,
+    "sitemap-0.xml",
+    "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url><url><loc>https://docs.micronaut.io/latest/maven/</loc></url></urlset>",
+  );
+
+  assert.deepEqual(await externalDocsRedirectProblems(dist, projects), [
+    "/docs/maven/ is not a noindex redirect stub",
+    "/docs/maven/ does not redirect to its published guide",
+    "/docs/maven/ is listed in the sitemap",
+  ]);
+
+  await writeTextFile(
+    dist,
+    "docs/maven/index.html",
+    clientRedirectDocument(projects[2].externalUrl!, "Maven"),
+  );
+  await writeTextFile(
+    dist,
+    "sitemap-0.xml",
+    "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url></urlset>",
+  );
+  assert.deepEqual(await externalDocsRedirectProblems(dist, projects), []);
+
+  // A surface built without docs routes has nothing to check.
+  assert.deepEqual(
+    await externalDocsRedirectProblems(await temporaryDirectory(t), projects),
+    [],
   );
 });
 
