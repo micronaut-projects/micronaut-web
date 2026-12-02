@@ -10,6 +10,7 @@ import {
   openSiteHeaderControl,
   useLocalSiteHeaderShell,
 } from "./site-header";
+import { resolveDeploymentSettings } from "../../src/lib/deployment-defaults.ts";
 
 test.beforeEach(async ({ page }) => {
   await useLocalSiteHeaderShell(page);
@@ -157,6 +158,18 @@ test("guides manifest endpoint exposes generated guide metadata", async ({
 test("top search finds a guide from the published guides manifest", async ({
   page,
 }) => {
+  // A standalone build's shell links the guides site it is configured for:
+  // exactly that site's URL, the guides root and the variant. Answer that
+  // navigation locally instead of leaving the preview.
+  const staticSearchDestination = new URL(
+    `${configuredGuidesRoot().slice(1)}micronaut-data-jdbc-repository-gradle-java/`,
+    resolveDeploymentSettings(process.env).guidesSiteUrl,
+  ).toString();
+  if (isStaticPreview()) {
+    await page.route(staticSearchDestination, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+    );
+  }
   await page.goto(appPath("/guides/"));
   // The search button is inert until the header is interactive (the island in
   // development, the remote shell in a standalone build).
@@ -176,13 +189,13 @@ test("top search finds a guide from the published guides manifest", async ({
   await expect(result).toBeVisible();
   await result.click();
 
-  // A standalone build's shell links the guides site it is configured for,
-  // not this preview's origin and base.
-  await expect(page).toHaveURL(
-    isStaticPreview()
-      ? /\/micronaut-data-jdbc-repository-gradle-java\/$/
-      : guideUrlPattern("micronaut-data-jdbc-repository-gradle-java"),
-  );
+  if (isStaticPreview()) {
+    await expect(page).toHaveURL(staticSearchDestination);
+  } else {
+    await expect(page).toHaveURL(
+      guideUrlPattern("micronaut-data-jdbc-repository-gradle-java"),
+    );
+  }
 });
 
 test("guide catalog renders static cards and hydrates only the variant menu", async ({
