@@ -1,6 +1,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import type { DeploySurface } from "../../src/lib/deployment-defaults.ts";
+import { shouldBuildDocsRoutes } from "../../src/lib/surface-routes.ts";
+
 type ExternalDocsProject = {
   slug: string;
   externalUrl?: string;
@@ -11,16 +14,20 @@ type ExternalDocsProject = {
  * but its old `/docs/<slug>/` URL must keep working: the build emits the
  * shared `noindex` redirect stub there, which the sitemap leaves out. Returns
  * a description of every project for which the built `dist` breaks that.
+ *
+ * Only surfaces that build docs project routes are checked. The main and
+ * guides surfaces still write `docs/` (the docs index and configuration
+ * reference) but no `/docs/<slug>/` pages, so the directory alone says nothing.
  */
 export async function externalDocsRedirectProblems(
   distDirectory: string,
   projects: ExternalDocsProject[],
+  surface: DeploySurface,
 ): Promise<string[]> {
-  const docsDirectory = path.join(distDirectory, "docs");
-  if (!(await isDirectory(docsDirectory))) {
-    // Surfaces built without docs routes have nothing to check.
+  if (!shouldBuildDocsRoutes(surface)) {
     return [];
   }
+  const docsDirectory = path.join(distDirectory, "docs");
   const sitemap = await readSitemaps(distDirectory);
   const problems: string[] = [];
   for (const project of projects) {
@@ -58,12 +65,4 @@ async function readSitemaps(distDirectory: string): Promise<string> {
     files.map((file) => fs.readFile(path.join(distDirectory, file), "utf8")),
   );
   return contents.join("\n");
-}
-
-async function isDirectory(directory: string): Promise<boolean> {
-  try {
-    return (await fs.stat(directory)).isDirectory();
-  } catch {
-    return false;
-  }
 }

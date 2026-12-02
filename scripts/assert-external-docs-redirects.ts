@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { resolveDeploymentSettings } from "../src/lib/deployment-defaults.ts";
 import { externalDocsRedirectProblems } from "./shared/external-docs-redirects.ts";
 
 const projectDirectory = path.resolve(
@@ -34,6 +35,7 @@ const catalog = JSON.parse(await fs.readFile(catalogFile, "utf8"));
 const problems = await externalDocsRedirectProblems(
   distDirectory,
   catalog.projects,
+  resolveDeploymentSettings(process.env).deploySurface,
 );
 if (problems.length > 0) {
   throw new Error(

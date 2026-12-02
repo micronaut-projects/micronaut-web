@@ -468,11 +468,32 @@ test("the build check requires noindex redirect stubs for externally published p
     "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url><url><loc>https://docs.micronaut.io/latest/maven/</loc></url></urlset>",
   );
 
-  assert.deepEqual(await externalDocsRedirectProblems(dist, projects), [
+  const expectedProblems = [
     "/docs/maven/ is not a noindex redirect stub",
     "/docs/maven/ does not redirect to its published guide",
     "/docs/maven/ is listed in the sitemap",
-  ]);
+  ];
+  for (const surface of ["docs", "all"] as const) {
+    assert.deepEqual(
+      await externalDocsRedirectProblems(dist, projects, surface),
+      expectedProblems,
+    );
+  }
+
+  // The main and guides surfaces write `docs/` (the docs index) but build no
+  // project routes, so a missing stub there is expected, not a problem.
+  const mainLikeDist = await temporaryDirectory(t);
+  await writeTextFile(mainLikeDist, "docs/index.html", "<p>Docs</p>");
+  for (const surface of ["main", "guides"] as const) {
+    assert.deepEqual(
+      await externalDocsRedirectProblems(mainLikeDist, projects, surface),
+      [],
+    );
+  }
+  assert.deepEqual(
+    await externalDocsRedirectProblems(mainLikeDist, projects, "docs"),
+    ["/docs/pyronaut/ was not built", "/docs/maven/ was not built"],
+  );
 
   await writeTextFile(
     dist,
@@ -484,11 +505,8 @@ test("the build check requires noindex redirect stubs for externally published p
     "sitemap-0.xml",
     "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url></urlset>",
   );
-  assert.deepEqual(await externalDocsRedirectProblems(dist, projects), []);
-
-  // A surface built without docs routes has nothing to check.
   assert.deepEqual(
-    await externalDocsRedirectProblems(await temporaryDirectory(t), projects),
+    await externalDocsRedirectProblems(dist, projects, "docs"),
     [],
   );
 });
