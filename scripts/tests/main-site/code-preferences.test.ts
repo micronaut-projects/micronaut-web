@@ -119,6 +119,35 @@ describe("guide variant preference", () => {
     );
   });
 
+  test("an explicit build tool picks a language it builds", () => {
+    // Gradle or Maven never stay on a saved Python choice.
+    assert.deepEqual(
+      resolveGuideVariantPreference({
+        query: { buildTool: "maven" },
+        stored: { language: "python", buildTool: "pyronaut" },
+        cookieLanguage: "python",
+      }),
+      { language: "java", buildTool: "maven" },
+    );
+    // A saved JVM language is kept.
+    assert.deepEqual(
+      resolveGuideVariantPreference({
+        query: { buildTool: "gradle" },
+        cookieLanguage: "kotlin",
+      }),
+      { language: "kotlin", buildTool: "gradle" },
+    );
+    // Pyronaut forces Python.
+    assert.deepEqual(
+      resolveGuideVariantPreference({
+        query: { buildTool: "pyronaut" },
+        cookieLanguage: "kotlin",
+        cookieBuildTool: "maven",
+      }),
+      { language: "python", buildTool: "pyronaut" },
+    );
+  });
+
   test("the query wins and nothing saved leaves the default", () => {
     assert.deepEqual(
       resolveGuideVariantPreference({
@@ -200,6 +229,31 @@ describe("language-neutral guide redirect", () => {
     assert.equal(
       redirectFor({ cookie: "micronaut-build-tool=maven" }),
       "/guides/demo-maven-java/",
+    );
+  });
+
+  test("an explicit build tool opens a variant that build tool builds", () => {
+    assert.equal(
+      redirectFor({
+        cookie: "micronaut-code-language=python",
+        stored: { language: "python", buildTool: "pyronaut" },
+        search: "?build=maven",
+      }),
+      "/guides/demo-maven-java/?build=maven",
+    );
+    assert.equal(
+      redirectFor({
+        cookie: "micronaut-code-language=groovy",
+        search: "?build=maven",
+      }),
+      "/guides/demo-maven-groovy/?build=maven",
+    );
+    assert.equal(
+      redirectFor({
+        cookie: "micronaut-code-language=kotlin; micronaut-build-tool=maven",
+        search: "?build=pyronaut",
+      }),
+      "/guides/demo-pyronaut-python/?build=pyronaut",
     );
   });
 

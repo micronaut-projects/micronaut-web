@@ -21,7 +21,9 @@ export type GuideVariantPreferenceSources = {
  * imports, no references outside its body, and only syntax every supported
  * browser runs untranspiled.
  *
- * - The query wins for that page.
+ * - The query wins for that page. A `?build=` on its own chooses a language
+ *   that build tool builds: `pyronaut` means Python, `gradle`/`maven` keep a
+ *   saved JVM language and otherwise mean Java.
  * - The shared language cookie wins over the guides-origin preference: it is
  *   written by every language choice on any surface (header menu, docs snippet
  *   tab, guide picker), so it is the latest one.
@@ -57,9 +59,19 @@ export function resolveGuideVariantPreference(
   ) {
     return undefined;
   }
+  // An explicit build tool picks a language it builds: Pyronaut forces
+  // Python, Gradle or Maven keep a saved JVM language and otherwise Java.
+  const queryBuildLanguage =
+    query.buildTool === "pyronaut"
+      ? "python"
+      : query.buildTool
+        ? savedLanguage && savedLanguage !== "python"
+          ? savedLanguage
+          : "java"
+        : undefined;
   const language =
     query.language ||
-    (query.buildTool === "pyronaut" ? "python" : undefined) ||
+    queryBuildLanguage ||
     savedLanguage ||
     (savedPyronaut && !savedJvmBuildTool ? "python" : "java");
   const buildTool =
