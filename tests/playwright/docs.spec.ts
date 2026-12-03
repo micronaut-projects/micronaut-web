@@ -5,6 +5,7 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { collectBrowserFailures } from "./browser-failures";
 import { openCodeLanguageMenu, useLocalSiteHeaderShell } from "./site-header";
 
 test.beforeEach(async ({ page }) => {
@@ -855,31 +856,6 @@ test("choosing Kotlin in the header language menu keeps docs snippets on Kotlin"
 
   expect(failures).toEqual([]);
 });
-
-function collectBrowserFailures(page: Page) {
-  const failures: string[] = [];
-  page.on("pageerror", (error) => {
-    failures.push(`page error: ${error.message}`);
-  });
-  page.on("requestfailed", (request) => {
-    if (request.resourceType() === "script") {
-      failures.push(
-        `script request failed: ${request.url()} ${request.failure()?.errorText || ""}`.trim(),
-      );
-    }
-  });
-  page.on("response", (response) => {
-    if (
-      response.request().resourceType() === "script" &&
-      response.status() >= 400
-    ) {
-      failures.push(
-        `script response failed: ${response.url()} ${response.status()}`,
-      );
-    }
-  });
-  return failures;
-}
 
 function docsProjectHrefPattern(slug: string): RegExp {
   if (process.env.MICRONAUT_DEPLOY_SURFACE === "docs") {
