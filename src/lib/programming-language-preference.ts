@@ -1,3 +1,9 @@
+import {
+  readSharedPreferenceCookie,
+  sharedPreferenceCookie,
+  writeSharedPreferenceCookie,
+} from "./shared-preference-cookie.ts";
+
 export type ProgrammingLanguage = "java" | "kotlin" | "groovy" | "python";
 
 export const PROGRAMMING_LANGUAGES: readonly ProgrammingLanguage[] = [
@@ -31,22 +37,18 @@ export function isProgrammingLanguage(
 }
 
 /**
- * localStorage is per origin, so a choice made on docs.micronaut.io never
- * reaches micronaut.io or guides.micronaut.io. A cookie on the registrable
- * parent domain is shared by all three; browsers refuse it on public-suffix
- * hosts such as github.io (and it is pointless on localhost), where the
- * host-only cookie keeps working on its own.
+ * Shared by micronaut.io, docs.micronaut.io and guides.micronaut.io; see
+ * `sharedPreferenceCookie`.
  */
 export function programmingLanguageCookie(
   language: ProgrammingLanguage,
   hostname: string,
 ): string {
-  const labels = hostname.split(".");
-  const domain =
-    labels.length > 1 && !/^\d+$/.test(labels[labels.length - 1])
-      ? `; domain=.${labels.slice(-2).join(".")}`
-      : "";
-  return `${PROGRAMMING_LANGUAGE_COOKIE_NAME}=${language}; path=/; max-age=31536000; SameSite=Lax${domain}`;
+  return sharedPreferenceCookie(
+    PROGRAMMING_LANGUAGE_COOKIE_NAME,
+    language,
+    hostname,
+  );
 }
 
 export function readProgrammingLanguagePreference(): ProgrammingLanguage {
@@ -57,33 +59,39 @@ export function readProgrammingLanguagePreference(): ProgrammingLanguage {
 
 export function readProgrammingLanguageCookiePreference():
   ProgrammingLanguage | undefined {
-  if (typeof document === "undefined") {
-    return undefined;
-  }
-  const cookies = document.cookie.split(";");
-  for (const cookie of cookies) {
-    const trimmed = cookie.trim();
-    if (trimmed.startsWith(`${PROGRAMMING_LANGUAGE_COOKIE_NAME}=`)) {
-      const value = trimmed.slice(PROGRAMMING_LANGUAGE_COOKIE_NAME.length + 1);
-      if (isProgrammingLanguage(value)) {
-        return value;
-      }
-    }
-  }
-  return undefined;
+  const value = readSharedPreferenceCookie(PROGRAMMING_LANGUAGE_COOKIE_NAME);
+  return isProgrammingLanguage(value) ? value : undefined;
 }
 
+/**
+ * Saves the site-wide language, used by the header language menu, docs
+ * snippet tabs and guide variants. The root `data-code-language` attribute,
+ * first set by the layout's head script, picks the header menu's icon in CSS,
+ * so the menu shows the saved language before it hydrates.
+ */
 export function saveProgrammingLanguagePreference(
   language: ProgrammingLanguage,
 ): void {
-  try {
-    document.cookie = programmingLanguageCookie(
-      language,
-      window.location.hostname,
-    );
-  } catch {
-    // Cookie failure is non-fatal; the event still notifies the current page.
-  }
+  persistProgrammingLanguagePreference(language);
+  notifyProgrammingLanguageChange(language);
+}
+
+/**
+ * Stores the language without telling the page. Persistence and notification
+ * are separate so a listener that stores a derived preference never re-fires
+ * the event: whether a cookie write sticks (cookies may be disabled) must not
+ * decide whether a selection notifies the page once or forever.
+ */
+export function persistProgrammingLanguagePreference(
+  language: ProgrammingLanguage,
+): void {
+  writeSharedPreferenceCookie(PROGRAMMING_LANGUAGE_COOKIE_NAME, language);
+  document.documentElement.dataset.codeLanguage = language;
+}
+
+export function notifyProgrammingLanguageChange(
+  language: ProgrammingLanguage,
+): void {
   window.dispatchEvent(
     new CustomEvent<{ language: ProgrammingLanguage }>(
       PROGRAMMING_LANGUAGE_EVENT,

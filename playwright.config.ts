@@ -6,8 +6,11 @@ const webServerPath = normalizeBasePath(
   process.env.PLAYWRIGHT_BASE_PATH || process.env.ASTRO_BASE,
 );
 const standaloneSurface = standalonePreviewSurface();
+// A standalone docs or guides build hydrates its header with the main site's
+// shell; the preview also builds this commit's shell, which the specs serve in
+// its place (tests/playwright/site-header.ts).
 const webServerCommand = standaloneSurface
-  ? `ASTRO_TELEMETRY_DISABLED=1 npx astro build && node scripts/prune-surface.ts --surface ${standaloneSurface} && node scripts/serve-static.ts`
+  ? `ASTRO_TELEMETRY_DISABLED=1 npx astro build && node scripts/prune-surface.ts --surface ${standaloneSurface} && node scripts/build-site-header-shell.ts --out-dir .playwright/site-header-shell && node scripts/serve-static.ts`
   : `ASTRO_DEV_BACKGROUND=0 ASTRO_TELEMETRY_DISABLED=1 astro dev --host 127.0.0.1 --port ${port}`;
 
 export default defineConfig({

@@ -253,9 +253,20 @@ const structuredData = {
         const language = langCookie?.slice("micronaut-code-language=".length);
         const buildTool = buildCookie?.slice("micronaut-build-tool=".length);
         const query = new URLSearchParams(location.search);
-        if (
+        const savedLanguage =
+          language === "java" ||
           language === "kotlin" ||
           language === "groovy" ||
+          language === "python";
+        // The header language menu shows this language through CSS, so it is
+        // right before the header hydrates.
+        if (savedLanguage) {
+          document.documentElement.dataset.codeLanguage = language;
+        }
+        // Hide docs snippets until the enhancer selects the saved tabs,
+        // instead of flashing the Java default first.
+        if (
+          (savedLanguage && language !== "java") ||
           buildTool === "maven" ||
           /(^|;\s*)micronaut-config-format=(?!properties)/.test(
             document.cookie,

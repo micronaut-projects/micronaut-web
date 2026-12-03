@@ -1,3 +1,9 @@
+import {
+  readSharedPreferenceCookie,
+  sharedPreferenceCookie,
+  writeSharedPreferenceCookie,
+} from "./shared-preference-cookie.ts";
+
 export type BuildTool = "gradle" | "maven";
 
 export const BUILD_TOOLS: readonly BuildTool[] = ["gradle", "maven"];
@@ -15,21 +21,12 @@ export function isBuildTool(value: unknown): value is BuildTool {
   return value === "gradle" || value === "maven";
 }
 
-/**
- * localStorage is per origin, so a choice made on docs.micronaut.io never
- * reaches micronaut.io or guides.micronaut.io. A cookie on the registrable
- * parent domain is shared by all three.
- */
+/** Shared across the micronaut.io surfaces; see `sharedPreferenceCookie`. */
 export function buildToolCookie(
   buildTool: BuildTool,
   hostname: string,
 ): string {
-  const labels = hostname.split(".");
-  const domain =
-    labels.length > 1 && !/^\d+$/.test(labels[labels.length - 1])
-      ? `; domain=.${labels.slice(-2).join(".")}`
-      : "";
-  return `${BUILD_TOOL_COOKIE_NAME}=${buildTool}; path=/; max-age=31536000; SameSite=Lax${domain}`;
+  return sharedPreferenceCookie(BUILD_TOOL_COOKIE_NAME, buildTool, hostname);
 }
 
 export function readBuildToolPreference(): BuildTool {
@@ -37,28 +34,21 @@ export function readBuildToolPreference(): BuildTool {
 }
 
 export function readBuildToolCookiePreference(): BuildTool | undefined {
-  if (typeof document === "undefined") {
-    return undefined;
-  }
-  const cookies = document.cookie.split(";");
-  for (const cookie of cookies) {
-    const trimmed = cookie.trim();
-    if (trimmed.startsWith(`${BUILD_TOOL_COOKIE_NAME}=`)) {
-      const value = trimmed.slice(BUILD_TOOL_COOKIE_NAME.length + 1);
-      if (isBuildTool(value)) {
-        return value;
-      }
-    }
-  }
-  return undefined;
+  const value = readSharedPreferenceCookie(BUILD_TOOL_COOKIE_NAME);
+  return isBuildTool(value) ? value : undefined;
 }
 
 export function saveBuildToolPreference(buildTool: BuildTool): void {
-  try {
-    document.cookie = buildToolCookie(buildTool, window.location.hostname);
-  } catch {
-    // Cookie failure is non-fatal
-  }
+  persistBuildToolPreference(buildTool);
+  notifyBuildToolChange(buildTool);
+}
+
+/** Stores without notifying; see `persistProgrammingLanguagePreference`. */
+export function persistBuildToolPreference(buildTool: BuildTool): void {
+  writeSharedPreferenceCookie(BUILD_TOOL_COOKIE_NAME, buildTool);
+}
+
+export function notifyBuildToolChange(buildTool: BuildTool): void {
   window.dispatchEvent(
     new CustomEvent<{ buildTool: BuildTool }>(BUILD_TOOL_EVENT, {
       detail: { buildTool },

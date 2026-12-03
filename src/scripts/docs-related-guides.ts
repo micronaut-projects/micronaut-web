@@ -1,8 +1,6 @@
 import { withSurfacePath } from "@/lib/base-path";
 import {
-  guideOptionPath,
-  guideOverviewPath,
-  preferredGuideOption,
+  guideNeutralPath,
   type GeneratedGuide,
   type GeneratedGuidesManifest,
 } from "@/lib/generated-guide-routing";
@@ -88,13 +86,11 @@ function render(section: HTMLElement, guides: GeneratedGuide[]) {
 }
 
 function populateCard(item: HTMLElement, guide: GeneratedGuide) {
-  const option = preferredGuideOption(guide);
-  const href = withSurfacePath(
-    "guides",
-    option
-      ? guideOptionPath(option, "/guides")
-      : guideOverviewPath(guide, "/guides"),
-  );
+  // The language-neutral guide URL, whose redirect picks the variant when the
+  // reader follows the link: a language chosen after the cards rendered, in
+  // another tab, or on the guides origin itself (whose saved Python/Pyronaut
+  // preference this docs origin cannot read) still applies.
+  const href = withSurfacePath("guides", guideNeutralPath(guide, "/guides"));
   const title = item.querySelector<HTMLAnchorElement>(
     "[data-related-guide-title]",
   );

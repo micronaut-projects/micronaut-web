@@ -1,10 +1,20 @@
-import { readProgrammingLanguageCookiePreference } from "@/lib/programming-language-preference";
+// Relative imports, so the node tests can load this module.
+import {
+  isProgrammingLanguage,
+  notifyProgrammingLanguageChange,
+  persistProgrammingLanguagePreference,
+  readProgrammingLanguageCookiePreference,
+} from "./programming-language-preference.ts";
 import {
   isBuildTool,
+  notifyBuildToolChange,
+  persistBuildToolPreference,
   readBuildToolCookiePreference,
-  saveBuildToolPreference,
-} from "@/lib/build-tool-preference";
-import { readCodePreferenceQuery } from "@/lib/code-preference-query";
+} from "./build-tool-preference.ts";
+import { readCodePreferenceQuery } from "./code-preference-query.ts";
+import { resolveGuideVariantPreference } from "./guide-variant-resolver.ts";
+
+export { matchGuideVariant } from "./guide-variant-resolver.ts";
 
 export type GuideVariantPreference = {
   language: string;
@@ -65,27 +75,44 @@ export function normalizeGuidePreference(
   };
 }
 
+/**
+ * The reader's guide variant: the URL query, then the shared language and
+ * build-tool cookies, then this origin's saved preference, resolved by
+ * `resolveGuideVariantPreference` — the same rule the language-neutral guide
+ * redirect runs.
+ */
 export function readGuideVariantPreference():
   GuideVariantPreference | undefined {
   const query = readCodePreferenceQuery();
-  if (query.language || query.buildTool) {
-    const saved = readSavedGuideVariantPreference();
-    return {
-      language:
-        query.language ??
-        saved?.language ??
-        DEFAULT_GUIDE_VARIANT_PREFERENCE.language,
-      buildTool:
-        query.buildTool ??
-        saved?.buildTool ??
-        DEFAULT_GUIDE_VARIANT_PREFERENCE.buildTool,
-    };
-  }
-  return readSavedGuideVariantPreference();
+  const resolved = resolveGuideVariantPreference({
+    query: { language: query.language, buildTool: query.buildTool },
+    stored: readStoredGuideVariantPreference(),
+    cookieLanguage: readProgrammingLanguageCookiePreference(),
+    cookieBuildTool: readBuildToolCookiePreference(),
+  });
+  // A query keeps any value a variant uses; saved choices are normalized.
+  return resolved && !query.language && !query.buildTool
+    ? normalizeGuidePreference(resolved)
+    : resolved;
 }
 
-function readSavedGuideVariantPreference(): GuideVariantPreference | undefined {
-  let stored: GuideVariantPreference | undefined;
+/**
+ * The saved preference alone, without a shared link's `?lang=`/`?build=`.
+ * Listeners that follow a reader's explicit choice read this, so a stale
+ * query on the open page never overwrites the choice that was just made.
+ */
+export function readSavedGuideVariantPreference():
+  GuideVariantPreference | undefined {
+  const resolved = resolveGuideVariantPreference({
+    stored: readStoredGuideVariantPreference(),
+    cookieLanguage: readProgrammingLanguageCookiePreference(),
+    cookieBuildTool: readBuildToolCookiePreference(),
+  });
+  return resolved && normalizeGuidePreference(resolved);
+}
+
+function readStoredGuideVariantPreference():
+  GuideVariantPreference | undefined {
   try {
     const serialized = localStorage.getItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
@@ -93,37 +120,30 @@ function readSavedGuideVariantPreference(): GuideVariantPreference | undefined {
     if (serialized) {
       const parsed: unknown = JSON.parse(serialized);
       if (isGuideVariantPreference(parsed)) {
-        stored = parsed;
+        return parsed;
       }
     }
   } catch {
-    stored = undefined;
+    // Unavailable storage leaves the shared cookies to decide.
   }
-
-  // The shared cookies only know the JVM languages and build tools, so they
-  // must not turn a saved Python/Pyronaut choice back into Java/Gradle.
-  if (stored?.language === "python") {
-    return normalizeGuidePreference(stored);
-  }
-  const globalLanguage = readProgrammingLanguageCookiePreference();
-  const globalBuildTool = readBuildToolCookiePreference();
-
-  if (globalLanguage || globalBuildTool) {
-    return normalizeGuidePreference({
-      language:
-        globalLanguage ??
-        stored?.language ??
-        DEFAULT_GUIDE_VARIANT_PREFERENCE.language,
-      buildTool:
-        globalBuildTool ??
-        stored?.buildTool ??
-        DEFAULT_GUIDE_VARIANT_PREFERENCE.buildTool,
-    });
-  }
-  return stored ? normalizeGuidePreference(stored) : undefined;
+  return undefined;
 }
 
-export function saveGuideVariantPreference(preference: GuideVariantPreference) {
+/**
+ * Saves the guide preference and mirrors it to the shared cookies, so every
+ * surface, and the shared cookies' precedence in `readGuideVariantPreference`,
+ * agree with the latest guide choice (Python included).
+ *
+ * A reader's own choice (`notify`, the default) also fires the language and
+ * build-tool events, so the header menu and docs snippets follow it. A
+ * listener of those events that derives a guide preference from them passes
+ * `notify: false`, so no listener ever re-fires them: one selection notifies
+ * the page once, whether or not the cookie writes stick.
+ */
+export function saveGuideVariantPreference(
+  preference: GuideVariantPreference,
+  { notify = true }: { notify?: boolean } = {},
+) {
   try {
     localStorage.setItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
@@ -132,9 +152,17 @@ export function saveGuideVariantPreference(preference: GuideVariantPreference) {
   } catch {
     // The change event still updates the current page without storage.
   }
-
-  if (isBuildTool(preference.buildTool)) {
-    saveBuildToolPreference(preference.buildTool);
+  const language = isProgrammingLanguage(preference.language)
+    ? preference.language
+    : undefined;
+  const buildTool = isBuildTool(preference.buildTool)
+    ? preference.buildTool
+    : undefined;
+  if (language) {
+    persistProgrammingLanguagePreference(language);
+  }
+  if (buildTool) {
+    persistBuildToolPreference(buildTool);
   }
 
   window.dispatchEvent(
@@ -142,20 +170,10 @@ export function saveGuideVariantPreference(preference: GuideVariantPreference) {
       detail: preference,
     }),
   );
-}
-
-/**
- * Best variant for a preference: exact language and build tool match, then
- * language-only, mirroring the server-side `preferredGuideOption` fallbacks.
- */
-export function matchGuideVariant<
-  Variant extends { language: string; buildTool: string },
->(variants: Variant[], preference: GuideVariantPreference) {
-  return (
-    variants.find(
-      (variant) =>
-        variant.language === preference.language &&
-        variant.buildTool === preference.buildTool,
-    ) || variants.find((variant) => variant.language === preference.language)
-  );
+  if (notify && language) {
+    notifyProgrammingLanguageChange(language);
+  }
+  if (notify && buildTool) {
+    notifyBuildToolChange(buildTool);
+  }
 }

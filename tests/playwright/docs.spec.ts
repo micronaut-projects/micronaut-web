@@ -5,6 +5,11 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { openCodeLanguageMenu, useLocalSiteHeaderShell } from "./site-header";
+
+test.beforeEach(async ({ page }) => {
+  await useLocalSiteHeaderShell(page);
+});
 
 const docsProjects = [
   {
@@ -454,9 +459,11 @@ test("docs page renders related latest guides from the guides manifest", async (
       name: "Access a database with Micronaut Data JDBC",
     })
     .first();
+  // The language-neutral URL, so the reader's language when following the
+  // link picks the variant.
   await expect(guideLink).toHaveAttribute(
     "href",
-    relatedGuideHrefPattern("micronaut-data-jdbc-repository-gradle-java.html"),
+    relatedGuideHrefPattern("micronaut-data-jdbc-repository.html"),
   );
 
   expect(failures).toEqual([]);
@@ -791,6 +798,60 @@ test("global build-tool change updates docs snippets in real time", async ({
 
     await expect(firstMavenTab).toHaveAttribute("aria-selected", "true");
   }
+
+  expect(failures).toEqual([]);
+});
+
+test("choosing Kotlin in the header language menu keeps docs snippets on Kotlin", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+  // A snippet offering both, so Java is selected until Kotlin is chosen.
+  const kotlinTab = page
+    .locator(
+      "[data-generated-docs] .docs-snippet-template:has(button[role='tab'][data-lang='java']) button[role='tab'][data-lang='kotlin']",
+    )
+    .first();
+  const languageMenu = page.getByRole("button", {
+    name: /^Code examples language:/,
+  });
+
+  await page.goto(appPath("/docs/serde/"));
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Java",
+  );
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "false");
+
+  await openCodeLanguageMenu(page);
+  await page.getByRole("menuitemradio", { name: "Kotlin" }).click();
+
+  // The open page switches at once, and the choice is a shared cookie.
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Kotlin",
+  );
+  expect(
+    (await context.cookies()).find(
+      (cookie) => cookie.name === "micronaut-code-language",
+    )?.value,
+  ).toBe("kotlin");
+
+  // A reload shows the saved language before the header hydrates.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-code-language",
+    "kotlin",
+  );
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Kotlin",
+  );
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+
+  // Other docs pages open on Kotlin too.
+  await page.goto(appPath("/docs/data/"));
+  await expect(kotlinTab).toHaveAttribute("aria-selected", "true");
+  await expect(kotlinTab).toHaveClass(/(^|\s)selected(\s|$)/);
 
   expect(failures).toEqual([]);
 });
