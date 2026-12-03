@@ -8,7 +8,10 @@ import {
   deploymentDefines,
   resolveDeploymentSettings,
 } from "./src/lib/deployment-defaults.ts";
-import { routeForSurface } from "./src/lib/deployment-config.ts";
+import {
+  deployedPageUrl,
+  surfaceRootsFor,
+} from "./src/lib/surface-path-rules.ts";
 
 const base = process.env.ASTRO_BASE || "/";
 const deploymentConfig = resolveDeploymentSettings(process.env);
@@ -78,12 +81,13 @@ function isIndexablePage(routePath) {
 }
 
 function sitemapUrl(pageUrl) {
-  const surface = deploySurface === "all" ? "main" : deploySurface;
-  const route = routeForSurface(surface, sitemapPath(pageUrl));
-  return new URL(
-    `${base}${route.replace(/^\/+/, "")}`,
-    deploymentConfig.site,
-  ).toString();
+  return deployedPageUrl({
+    deploySurface,
+    path: sitemapPath(pageUrl),
+    roots: surfaceRootsFor(deploymentConfig),
+    base,
+    site: deploymentConfig.site,
+  });
 }
 
 export default defineConfig({

@@ -2,9 +2,10 @@
 import { IconGlyph } from "@/components/web/icon-glyph";
 import DocsVersionSelector from "@/components/web/docs-version-selector.astro";
 import docsVersions from "@/data/docs-versions.json";
-import type {
-  CatalogCategory,
-  DocsProjectCatalog,
+import {
+  docsProjectFromCatalog,
+  type CatalogCategory,
+  type DocsProjectCatalog,
 } from "@/lib/content-catalog";
 import { withBasePath } from "@/lib/base-path";
 import { docsRoot, isDocsSnapshot } from "@/lib/deployment-config";
@@ -58,10 +59,7 @@ function docsCatalogProjectsByCategory(
   const selected = new Set(category.projectSlugs || []);
   return catalog.projects
     .filter((project) => selected.has(project.slug))
-    .map((project) => ({
-      ...project,
-      href: `/docs/${project.slug}/`,
-    }));
+    .map(docsProjectFromCatalog);
 }
 ---
 

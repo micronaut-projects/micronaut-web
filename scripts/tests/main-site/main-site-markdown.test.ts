@@ -48,13 +48,12 @@ test("homepage code example Markdown files use plain fenced blocks", async (): P
         entry.fileName,
       ).map((variant: any): any => variant.language),
     })),
-    [
-      { id: "server", languages: ["java", "kotlin", "groovy"] },
-      { id: "client", languages: ["java", "kotlin", "groovy"] },
-      { id: "data", languages: ["java", "kotlin", "groovy"] },
-      { id: "serialization", languages: ["java", "kotlin", "groovy"] },
-      { id: "testing", languages: ["java", "kotlin", "groovy"] },
-    ],
+    ["server", "client", "data", "serialization", "testing"].map(
+      (id: string): any => ({
+        id,
+        languages: ["java", "kotlin", "groovy", "scala", "python"],
+      }),
+    ),
   );
 });
 

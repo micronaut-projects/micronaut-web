@@ -35,6 +35,8 @@ const languageLabels: Record<string, string> = {
   kotlin: "Kotlin",
   maven: "Maven",
   properties: "Properties",
+  python: "Python",
+  scala: "Scala",
   text: "Text",
   toml: "TOML",
   xml: "XML",

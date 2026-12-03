@@ -25,7 +25,7 @@
     "style": "prettier --check \"{scripts,src,tests}/**/*.{ts,tsx,astro}\" astro.config.mjs",
     "style:fix": "prettier --write \"{scripts,src,tests}/**/*.{ts,tsx,astro}\" astro.config.mjs",
     "dev": "npm run check && npm run prepare:generated-content && astro dev --host 127.0.0.1",
-    "build:artifact": "npm run prepare:generated-content && astro build && node scripts/build-site-header-shell.ts && node scripts/assert-browser-runtime-assets.ts && node scripts/prepare-template-artifacts.ts",
+    "build:artifact": "npm run prepare:generated-content && astro build && node scripts/build-site-header-shell.ts && node scripts/assert-browser-runtime-assets.ts && node scripts/assert-external-docs-redirects.ts && node scripts/prepare-template-artifacts.ts",
     "build:site": "npm run check && npm run build:artifact",
     "build": "npm run check && npm run build:artifact",
     "build:surface": "node scripts/build-surface.ts",

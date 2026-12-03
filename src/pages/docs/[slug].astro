@@ -25,6 +25,7 @@ import {
   withBasePath,
   withSurfacePath,
 } from "@/lib/base-path";
+import { preservingClientRedirect } from "@/lib/route-compatibility";
 import {
   docsCatalogProject,
   loadDocsProjectCatalog,
@@ -53,6 +54,12 @@ const docsProjectCatalog = await loadDocsProjectCatalog();
 const project = docsCatalogProject(docsProjectCatalog, Astro.params.slug!);
 if (!project) {
   return Astro.redirect(withBasePath("/docs/"));
+}
+// A project whose guide is published elsewhere has no page here; its old
+// `/docs/<slug>/` URL stays a `noindex` redirect stub (so the sitemap skips
+// it) that opens the published guide.
+if (project.externalUrl) {
+  return preservingClientRedirect(project.externalUrl, project.displayName);
 }
 
 /**

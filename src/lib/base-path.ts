@@ -128,6 +128,9 @@ export function withConfiguredSurfacePath(
 }
 
 export function withConfiguredBasePath(path: string, urls?: SiteSurfaceUrls) {
+  if (hasSchemeOrProtocolRelativeUrl(path)) {
+    return path;
+  }
   if (!urls) {
     return withBasePath(path);
   }

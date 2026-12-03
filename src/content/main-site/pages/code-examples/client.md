@@ -43,3 +43,29 @@ interface HelloClient {
     Map<String, String> index()
 }
 ```
+
+```scala
+import io.micronaut.http.annotation.Get
+import io.micronaut.http.client.annotation.Client
+
+@Client("/hello")
+trait HelloClient:
+
+  @Get
+  def index(): Map[String, String]
+```
+
+```python
+from abc import ABC, abstractmethod
+
+from micronaut.http.annotation import Get
+from micronaut.http.client.annotation import Client
+
+
+@Client("/hello")
+class HelloClient(ABC):
+
+    @Get("/")
+    @abstractmethod
+    def index(self) -> dict[str, str]: ...
+```

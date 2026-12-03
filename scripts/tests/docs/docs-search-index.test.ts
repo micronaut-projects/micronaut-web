@@ -1,12 +1,55 @@
 import assert from "node:assert/strict";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 
+import {
+  docsProjectFromCatalog,
+  type DocsProjectCatalog,
+} from "../../../src/lib/content-catalog.ts";
 import {
   buildDocsSearchIndex,
   configurationReferenceUrl,
   extractGeneratedDocSearchItems,
   projectReferenceLinks,
 } from "../../docs/search-index.ts";
+import { projectDirectory } from "../support/paths.ts";
+
+test("docs search index opens externally published guides instead of placeholder pages", async (): Promise<void> => {
+  const catalog = JSON.parse(
+    await fs.readFile(
+      path.join(projectDirectory, "src", "data", "docs-projects.fixture.json"),
+      "utf8",
+    ),
+  ) as DocsProjectCatalog;
+  const projects = catalog.projects.map(docsProjectFromCatalog);
+  const items = buildDocsSearchIndex(projects);
+  const external = projects.filter((project) => project.externalUrl);
+
+  assert.deepEqual(
+    items
+      .filter((item) => item.kind === "Project" && item.title === "Pyronaut")
+      .map((item) => item.href),
+    ["https://pyronaut.io/docs/"],
+  );
+  assert.ok(external.some((project) => project.slug === "pyronaut"));
+  for (const project of external) {
+    assert.ok(
+      items.some(
+        (item) => item.kind === "Project" && item.href === project.externalUrl,
+      ),
+      `${project.slug} opens ${project.externalUrl}`,
+    );
+    assert.ok(
+      !items.some(
+        (item) =>
+          item.href.startsWith(`/docs/${project.slug}/`) ||
+          item.href.startsWith(`${project.externalUrl}#`),
+      ),
+      `${project.slug} has no placeholder or synthetic section results`,
+    );
+  }
+});
 
 test("a Maven site project links the javadoc its site publishes", (): void => {
   const project = {

@@ -186,10 +186,14 @@ export function SearchDialog({
   const docs = useMemo(
     () =>
       rankSearchItems(
-        // References live on the modules' own published sites, so they are
-        // the one external kind the "Docs and APIs" group carries.
+        // References live on the modules' own published sites, and a project
+        // whose guide is published elsewhere links there, so those are the
+        // external kinds the "Docs and APIs" group carries.
         items.filter(
-          (item) => item.href.startsWith("/docs/") || item.kind === "Reference",
+          (item) =>
+            item.href.startsWith("/docs/") ||
+            item.kind === "Reference" ||
+            item.kind === "Project",
         ),
         searchQuery,
       ).slice(0, 40),

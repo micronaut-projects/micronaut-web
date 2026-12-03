@@ -49,3 +49,27 @@ class HelloController {
     }
 }
 ```
+
+```scala
+import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Get
+
+@Controller("/hello")
+class HelloController:
+
+  @Get
+  def index(): Map[String, String] =
+    Map("message" -> "Hello World")
+```
+
+```python
+from micronaut.http.annotation import Controller, Get
+
+
+@Controller("/hello")
+class HelloController:
+
+    @Get("/")
+    def index(self) -> dict[str, str]:
+        return {"message": "Hello World"}
+```

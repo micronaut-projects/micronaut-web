@@ -30,6 +30,34 @@ test("module documentation references do not link to legacy guides", async () =>
   assert.match(references, /label: "Repository"/);
 });
 
+test("externally published projects get no placeholder docs page or local sidebar link", async (): Promise<void> => {
+  const [projectPage, sidebar] = await Promise.all([
+    fs.readFile(
+      path.join(projectDirectory, "src", "pages", "docs", "[slug].astro"),
+      "utf8",
+    ),
+    fs.readFile(
+      path.join(
+        projectDirectory,
+        "src",
+        "components",
+        "web",
+        "docs-sidebar-content.astro",
+      ),
+      "utf8",
+    ),
+  ]);
+
+  // The old `/docs/<slug>/` URL stays built, as the shared `noindex` redirect
+  // stub the sitemap leaves out, rather than a placeholder page or a 404.
+  assert.match(
+    projectPage,
+    /if \(project\.externalUrl\) \{\s*return preservingClientRedirect\(project\.externalUrl, project\.displayName\);/,
+  );
+  assert.doesNotMatch(projectPage, /docsProjectExternalUrl/);
+  assert.match(sidebar, /\.map\(docsProjectFromCatalog\)/);
+});
+
 test("generated docs are prepared before Astro dev and build", async (): Promise<void> => {
   const packageJson = JSON.parse(
     await fs.readFile(path.join(projectDirectory, "package.json"), "utf8"),
@@ -140,6 +168,12 @@ test("generated docs are prepared before Astro dev and build", async (): Promise
     packageJson.scripts["build:artifact"],
     "node scripts/assert-browser-runtime-assets.ts",
     "node scripts/prepare-template-artifacts.ts",
+  );
+  // Reads the sitemap and pages as Astro wrote them, before any pruning.
+  assertScriptOrder(
+    packageJson.scripts["build:artifact"],
+    "astro build",
+    "node scripts/assert-external-docs-redirects.ts",
   );
 
   // `build` and `build:site` are the human entry points and keep running the
@@ -335,7 +369,7 @@ test("docs project catalog leads the landing page with the most popular projects
     catalog.categories.find(
       (category: any): boolean => category.slug === "core",
     )?.projectSlugs,
-    ["core", "http", "security"],
+    ["core", "http", "security", "pyronaut"],
   );
   assert.deepEqual(
     catalog.categories

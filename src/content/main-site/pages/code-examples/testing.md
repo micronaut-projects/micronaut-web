@@ -62,3 +62,38 @@ class HelloControllerSpec extends Specification {
     }
 }
 ```
+
+```scala
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import scala.compiletime.uninitialized
+
+@MicronautTest
+class HelloControllerTest:
+
+  @Inject
+  var client: HelloClient = uninitialized
+
+  @Test
+  def returnsMessage(): Unit =
+    assertEquals("Hello World", client.index()("message"))
+```
+
+```python
+from typing import Annotated
+
+from jakarta.inject import Inject
+from micronaut.test.extensions.junit5.annotation import MicronautTest
+
+from hello.client import HelloClient
+
+MicronautTest()
+
+client: Annotated[HelloClient, Inject]
+
+
+def test_returns_message():
+    assert client.index()["message"] == "Hello World"
+```

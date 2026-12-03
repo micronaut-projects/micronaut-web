@@ -210,13 +210,47 @@ test("desktop navigation presents blog and releases directly", async ({
   ).toHaveCount(0);
 });
 
-test("homepage code examples do not include a Python variant", async ({
+test("homepage code examples include Scala and Python variants", async ({
   page,
 }) => {
   await page.goto(appPath("/"));
 
-  const pythonTab = page.locator('[role="tab"][data-lang="python"]').first();
-  await expect(pythonTab).toHaveCount(0);
+  for (const [language, label, source] of [
+    ["scala", "Scala", "class HelloController:"],
+    ["python", "Python", "def index(self) -> dict[str, str]:"],
+  ] as const) {
+    const tab = page.locator(`[role="tab"][data-lang="${language}"]`).first();
+    const code = page
+      .locator(`code[data-lang="${language}"]`)
+      .filter({ hasText: source })
+      .first();
+    await expect(tab).toHaveText(label);
+    // The showcase hydrates when it scrolls into view, so a click that lands
+    // before hydration is retried.
+    await expect(async () => {
+      await tab.click();
+      await expect(code).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+  }
+});
+
+test("homepage highlights polyglot support with Pyronaut docs", async ({
+  page,
+}) => {
+  await page.goto(appPath("/"));
+
+  const polyglot = page.locator("#polyglot");
+  await expect(
+    polyglot.getByRole("heading", { name: "One framework, five languages" }),
+  ).toBeVisible();
+  for (const language of ["Java", "Kotlin", "Groovy", "Scala", "Python"]) {
+    await expect(
+      polyglot.getByRole("link", { name: new RegExp(`^${language}\\b`) }),
+    ).toBeVisible();
+  }
+  await expect(
+    polyglot.getByRole("link", { name: "Explore Pyronaut" }),
+  ).toHaveAttribute("href", "https://pyronaut.io/docs/");
 });
 
 test("homepage Download the CLI link opens the CLI page", async ({ page }) => {
