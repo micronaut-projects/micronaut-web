@@ -49,7 +49,11 @@ globals.document = {
 };
 
 /** A click on a "Different variants" link, as the guide reader sees it. */
-function clickVariantLink(language: string, buildTool: string) {
+function clickVariantLink(
+  language: string,
+  buildTool: string,
+  modifiers: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
+) {
   const link = {
     dataset: {
       guideVariantLanguage: language,
@@ -59,7 +63,16 @@ function clickVariantLink(language: string, buildTool: string) {
   const target = Object.assign(Object.create(StubElement.prototype), {
     closest: () => link,
   });
-  documentListeners.get("click")?.({ target });
+  documentListeners.get("click")?.({
+    target,
+    button: 0,
+    defaultPrevented: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...modifiers,
+  });
 }
 globals.localStorage = {
   getItem: (key: string) => storage.get(key) ?? null,
@@ -170,18 +183,32 @@ describe("code preference events with cookies disabled", () => {
     assert.deepEqual(counts, { language: 1, buildTool: 1, guide: 3 });
   });
 
-  test("the variant link drops the conflicting query and keeps the rest", () => {
-    visit(
-      "https://guides.micronaut.io/demo-gradle-java/?lang=java&ref=share#setup",
-    );
+  test("a variant link leaves the source URL for Back", () => {
+    const shared =
+      "https://guides.micronaut.io/demo-gradle-java/?lang=java&ref=share#setup";
+    visit(shared);
 
     clickVariantLink("kotlin", "gradle");
 
-    assert.equal(
-      location.href,
-      "https://guides.micronaut.io/demo-gradle-java/?ref=share#setup",
-    );
+    assert.equal(location.href, shared);
     visit("https://guides.micronaut.io/demo-gradle-java/");
+  });
+
+  test("a modified variant click saves nothing", () => {
+    storage.set(
+      guides.GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
+      JSON.stringify({ language: "java", buildTool: "gradle" }),
+    );
+
+    clickVariantLink("kotlin", "gradle", { metaKey: true });
+    clickVariantLink("kotlin", "gradle", { ctrlKey: true });
+    clickVariantLink("kotlin", "gradle", { shiftKey: true });
+
+    assert.deepEqual(counts, { language: 0, buildTool: 0, guide: 0 });
+    assert.deepEqual(storedGuidePreference(), {
+      language: "java",
+      buildTool: "gradle",
+    });
   });
 
   test("a guide picker or variant choice notifies the page once", () => {

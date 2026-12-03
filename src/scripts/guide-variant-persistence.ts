@@ -1,7 +1,4 @@
-import {
-  dropConflictingCodeQuery,
-  readCodePreferenceQuery,
-} from "../lib/code-preference-query.ts";
+import { readCodePreferenceQuery } from "../lib/code-preference-query.ts";
 import {
   GUIDE_VARIANT_PREFERENCE_EVENT,
   matchGuideVariant,
@@ -67,11 +64,28 @@ window.addEventListener(GUIDE_VARIANT_PREFERENCE_EVENT, (event) => {
 
 // Choosing a variant from the guide reader's "Different variants" list stores
 // the same preference the guides index uses for its "Read" links, and tells
-// the page (header menu, snippets) once. It is an explicit choice, so a shared
-// link's ?lang=/?build= is dropped first and cannot be read back over it.
+// the page (header menu, snippets) once.
+//
+// The source URL is left alone: the link already points at the explicit
+// variant without any query, so Back still returns to a shared link's
+// ?lang=/?build=, and the listeners below read the saved preference without
+// the query, so that query is never written back over this choice.
+//
+// A modified click (Ctrl/Cmd/Shift/Alt) opens the variant elsewhere while
+// this tab stays on its own variant, so it saves nothing: the reader is
+// looking at another variant, not switching to it. Middle-clicks fire
+// `auxclick`, not `click`, and are likewise ignored.
 document.addEventListener("click", (event) => {
   const target = event.target;
-  if (!(target instanceof Element)) {
+  if (
+    !(target instanceof Element) ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
     return;
   }
   const link = target.closest<HTMLAnchorElement>(
@@ -81,7 +95,6 @@ document.addEventListener("click", (event) => {
   const buildTool = link?.dataset.guideVariantBuildTool;
   if (language && buildTool) {
     followingVariantLink = true;
-    dropConflictingCodeQuery(language, true);
     saveGuideVariantPreference({ language, buildTool });
   }
 });

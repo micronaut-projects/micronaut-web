@@ -727,6 +727,93 @@ test("a variant link keeps its language over a shared link's lang query", async 
   expect(failures).toEqual([]);
 });
 
+test("Back after a variant link returns to the shared link's query", async ({
+  page,
+}) => {
+  const failures = collectBrowserFailures(page);
+  const sharedVariant = guideUrlPattern(
+    "creating-your-first-micronaut-app-gradle-java",
+    "lang=java&ref=share",
+  );
+
+  await page.goto(
+    appPath(
+      "/guides/creating-your-first-micronaut-app-gradle-java/?lang=java&ref=share",
+    ),
+  );
+  await page
+    .locator(
+      "a[data-guide-variant-language='kotlin'][data-guide-variant-build-tool='gradle']:visible",
+    )
+    .first()
+    .click();
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
+  );
+
+  await page.goBack();
+  await expect(page).toHaveURL(sharedVariant);
+
+  expect(failures).toEqual([]);
+});
+
+test("a Ctrl/Cmd-clicked variant link leaves the open tab and preference alone", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+  const sharedVariant = guideUrlPattern(
+    "creating-your-first-micronaut-app-gradle-java",
+    "lang=java&ref=share",
+  );
+
+  await page.goto(
+    appPath(
+      "/guides/creating-your-first-micronaut-app-gradle-java/?lang=java&ref=share",
+    ),
+  );
+  await expect(page).toHaveURL(sharedVariant);
+  // The guide picker saves the shared link's choice once it hydrates.
+  const guidePickerIsland = page.locator(
+    'astro-island[component-export="GuideVariantPreferencePicker"]',
+  );
+  await expect
+    .poll(() => guidePickerIsland.evaluate((el) => !el.hasAttribute("ssr")))
+    .toBe(true);
+  const savedBefore = await savedCodePreferences(page);
+
+  const opened = context.waitForEvent("page");
+  await page
+    .locator(
+      "a[data-guide-variant-language='kotlin'][data-guide-variant-build-tool='gradle']:visible",
+    )
+    .first()
+    .click({ modifiers: ["ControlOrMeta"] });
+  const newTab = await opened;
+  await expect(newTab).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
+  );
+
+  // The original tab keeps its URL and saved choice.
+  await expect(page).toHaveURL(sharedVariant);
+  expect(await savedCodePreferences(page)).toEqual(savedBefore);
+
+  await newTab.close();
+  expect(failures).toEqual([]);
+});
+
+/** The page's saved code preferences: its cookies (not analytics) and storage. */
+function savedCodePreferences(page: Page) {
+  return page.evaluate(() => ({
+    cookies: document.cookie
+      .split(";")
+      .map((cookie) => cookie.trim())
+      .filter((cookie) => cookie.startsWith("micronaut-"))
+      .sort(),
+    stored: localStorage.getItem("micronaut-guides-variant-preference"),
+  }));
+}
+
 test("a Maven snippet tab moving a Python choice to Java updates the header menu", async ({
   page,
   context,
