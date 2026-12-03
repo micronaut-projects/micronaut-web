@@ -3,6 +3,7 @@ import {
   collectRuntimeScriptAssertions,
   expectNoForbiddenRuntimeLibraries,
 } from "./runtime-script-assertions";
+import { collectBrowserFailures } from "./browser-failures";
 
 const deploySurface = process.env.MICRONAUT_DEPLOY_SURFACE;
 
@@ -559,31 +560,6 @@ async function expectSiteHeaderHydrated(page: Page): Promise<void> {
       headerIsland.evaluate((element) => !element.hasAttribute("ssr")),
     )
     .toBe(true);
-}
-
-function collectBrowserFailures(page: Page) {
-  const failures: string[] = [];
-  page.on("pageerror", (error) => {
-    failures.push(`page error: ${error.message}`);
-  });
-  page.on("requestfailed", (request) => {
-    if (request.resourceType() === "script") {
-      failures.push(
-        `script request failed: ${request.url()} ${request.failure()?.errorText || ""}`.trim(),
-      );
-    }
-  });
-  page.on("response", (response) => {
-    if (
-      response.request().resourceType() === "script" &&
-      response.status() >= 400
-    ) {
-      failures.push(
-        `script response failed: ${response.url()} ${response.status()}`,
-      );
-    }
-  });
-  return failures;
 }
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
