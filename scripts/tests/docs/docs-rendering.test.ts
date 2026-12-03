@@ -246,6 +246,167 @@ describe("renderProject", () => {
       /href="https:\/\/github\.com\/micronaut-projects\/micronaut-fixture\/edit\/master\/src\/docs\/asciidoc\/index\.adoc"/,
     );
   });
+
+  test("renders a Maven site's AsciiDoc pages in navigation order and links its generated pages out", async (t) => {
+    const docsDirectory = await temporaryDirectory(
+      t,
+      "micronaut-web-docs-maven-site-",
+    );
+    const repository = path.join(
+      docsDirectory,
+      "repos",
+      fixtureDocsProject.repositoryName,
+    );
+    const docsSourceFile = "fixture-maven-plugin/src/site/site.xml";
+    const siteDirectory = path.join(repository, "fixture-maven-plugin", "src");
+    await writeTextFile(path.join(repository, docsSourceFile), [
+      "<project>",
+      "  <body>",
+      '    <links><item name="Micronaut" href="https://micronaut.io"/></links>',
+      '    <menu name="Overview">',
+      '      <item name="Introduction" href="index.html"/>',
+      '      <item name="Goals" href="plugin-info.html"/>',
+      "    </menu>",
+      '    <menu name="Examples">',
+      '      <item name="Running &amp; debugging" href="examples/run.html"/>',
+      // The same page listed under a second menu.
+      '      <item name="Introduction" href="index.html"/>',
+      "    </menu>",
+      '    <menu ref="reports"/>',
+      "  </body>",
+      "</project>",
+    ]);
+    await writeTextFile(
+      path.join(repository, "fixture-maven-plugin", "pom.xml"),
+      [
+        "<project>",
+        "  <parent><version>1.2.3</version></parent>",
+        "  <description>Maven plugin for fixtures</description>",
+        "  <dependencies>",
+        "    <dependency><version>9.9.9</version></dependency>",
+        "  </dependencies>",
+        "</project>",
+      ],
+    );
+    await writeTextFile(
+      path.join(siteDirectory, "site", "asciidoc", "index.adoc"),
+      [
+        "= Fixture Maven Plugin",
+        "",
+        "{site-description}.",
+        "",
+        "See link:examples/run.html[running] and link:dockerfile-mojo.html[the dockerfile goal].",
+        "",
+        "Its link:examples/run.html#_usage[usage] differs from <<_usage,ours>>.",
+        "",
+        "Escaped: link:examples/run.html#caf%C3%A9[accented] and link:examples/run.html#caf%E9%[malformed].",
+        "",
+        "== Usage",
+        "",
+        '[source,xml,subs="verbatim,attributes"]',
+        "----",
+        "<version>{site-version}</version>",
+        "<packaging>${packaging}</packaging>",
+        "----",
+      ],
+    );
+    await writeTextFile(
+      path.join(siteDirectory, "site", "asciidoc", "examples", "run.adoc"),
+      [
+        "= Running",
+        "",
+        "Back to the link:../index.html[introduction]; options are on link:../run-mojo.html[the run goal].",
+        "",
+        "== Usage",
+        "",
+        "Run it.",
+        "",
+        "[[café]]",
+        "Accented anchor.",
+      ],
+    );
+
+    const html = await renderProject(
+      asciidoctor,
+      docsDirectory,
+      {
+        ...docsProject(fixtureDocsProject),
+        docsSourceFile,
+        publishedGuideUrl:
+          "https://micronaut-projects.github.io/micronaut-fixture/latest",
+      },
+      "",
+      { strict: true },
+    );
+    const published =
+      "https://micronaut-projects\\.github\\.io/micronaut-fixture/latest";
+
+    // Menus are chapters and their pages sections, in the descriptor's order.
+    assert.deepEqual(
+      [
+        ...html.matchAll(
+          /<h([12]) id="([^"]+)"><a class="anchor"[^>]*><\/a>([^<]*)</g,
+        ),
+      ].map((match) => `${match[1]} ${match[2]} ${match[3]}`),
+      [
+        "1 fixture-overview 1 Overview",
+        "2 fixture-introduction 1.1 Introduction",
+        "2 fixture-goals 1.2 Goals",
+        "1 fixture-examples 2 Examples",
+        "2 fixture-running-debugging 2.1 Running &amp; debugging",
+        "2 fixture-introduction-2 2.2 Introduction",
+      ],
+    );
+    // A page listed twice renders once; its second entry points at the first,
+    // and no id appears twice on the page.
+    assert.equal(html.match(/Maven plugin for fixtures\./g)?.length, 1);
+    assert.match(
+      html,
+      /also listed under Overview: see <a href="#fixture-introduction">1\.1 Introduction<\/a>/,
+    );
+    const ids = [...html.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    assert.deepEqual(
+      ids.filter((id, index) => ids.indexOf(id) !== index),
+      [],
+    );
+    // Percent-escaped fragments name the destination's ids; a malformed one
+    // falls back to the destination page.
+    assert.match(html, /href="#fixture-café">accented</);
+    assert.match(html, /href="#fixture-running-debugging">malformed</);
+    assert.match(html, /Maven plugin for fixtures\./);
+    const [usage] = snippetCards(html);
+    assert.match(usage.activeCode, /<version>1\.2\.3<\/version>/);
+    // Maven's own `${...}` expressions are not AsciiDoc attributes.
+    assert.match(usage.activeCode, /<packaging>\$\{packaging\}<\/packaging>/);
+    // Links between rendered pages stay on this page; generated goal pages
+    // open on the published Maven site.
+    assert.match(html, /href="#fixture-running-debugging">running</);
+    assert.match(html, /href="#fixture-introduction">introduction</);
+    // Both pages have a Usage heading; the run page's is suffixed, and a link
+    // into that page follows it there instead of landing on the introduction's.
+    assert.match(html, /href="#fixture-_usage-2">usage</);
+    assert.match(html, /href="#fixture-_usage">ours</);
+    assert.match(
+      html,
+      new RegExp(`href="${published}/dockerfile-mojo\\.html"`),
+    );
+    assert.match(html, new RegExp(`href="${published}/run-mojo\\.html"`));
+    assert.match(
+      html,
+      new RegExp(`href="${published}/plugin-info\\.html">Goals<`),
+    );
+    // Each page's own headings keep distinct anchors.
+    assert.match(html, /id="fixture-_usage"/);
+    assert.match(html, /id="fixture-_usage-2"/);
+    // Only pages with a source offer to improve it.
+    assert.match(
+      html,
+      /href="https:\/\/github\.com\/micronaut-projects\/micronaut-fixture\/edit\/master\/fixture-maven-plugin\/src\/site\/asciidoc\/examples\/run\.adoc"/,
+    );
+    assert.equal(html.match(/class="contribute-btn"/g)?.length, 2);
+  });
 });
 
 describe("anchors across sections", () => {

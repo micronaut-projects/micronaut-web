@@ -19,8 +19,10 @@ export interface DocsProject {
   /** The release being documented, once the platform catalog has resolved it. */
   version?: string;
   /**
-   * Repository-relative AsciiDoc file for projects that publish one document
-   * instead of a guide directory with a `toc.yml`.
+   * Repository-relative docs source for projects that publish no guide
+   * directory with a `toc.yml`: either one AsciiDoc document (the Gradle
+   * plugin) or a Maven site descriptor, `site.xml`, whose navigation lists the
+   * AsciiDoc pages beside it (the Maven plugin).
    */
   docsSourceFile?: string;
   /**

@@ -1,5 +1,6 @@
 import { projectApiBaseUri, projectPagesUri } from "../asciidoc/api-links.ts";
 import { decodeHtml } from "../shared/html.ts";
+import { isMavenSiteDescriptor } from "./docs-source.ts";
 import {
   configurationReferenceRows,
   type ConfigurationReferences,
@@ -79,7 +80,15 @@ export function projectReferenceLinks(
     // Derived from the repository the same way the `api:` macros resolve
     // javadoc links: the published guide is not always a sibling of the API
     // documentation, and for a single-page project there is no guide at all.
-    { label: "API Reference", href: `${projectApiBaseUri({ project })}/` },
+    {
+      label: "API Reference",
+      href:
+        // A Maven site publishes its javadoc as `apidocs/` beside the pages.
+        isMavenSiteDescriptor(project.docsSourceFile) &&
+        project.publishedGuideUrl
+          ? `${project.publishedGuideUrl.replace(/\/+$/, "")}/apidocs/`
+          : `${projectApiBaseUri({ project })}/`,
+    },
     ...(localConfigurationReference
       ? [
           {
