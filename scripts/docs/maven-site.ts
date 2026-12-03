@@ -272,6 +272,31 @@ export async function readMavenSitePage(
 }
 
 /**
+ * Anchors a page's own relative `include::` targets at the page's directory,
+ * the way Maven's site build resolves them: `examples/run.adoc` including
+ * `shared.adoc` means `examples/shared.adoc`. Asciidoctor resolves a page's
+ * includes from its base directory, which stays the asciidoc directory so that
+ * safe mode keeps every include inside it; writing the page's targets as
+ * absolute paths keeps both. Includes inside an included file already resolve
+ * from that file's directory. URIs, absolute targets and targets that start
+ * with an attribute reference are left as written.
+ */
+export function anchorMavenSiteIncludes(
+  source: string,
+  pageDirectory: string,
+): string {
+  return source.replace(
+    /^include::([^[\s][^[]*)\[/gm,
+    (match: string, target: string) =>
+      /^[a-z][a-z0-9+.-]*:/i.test(target) ||
+      target.startsWith("{") ||
+      path.isAbsolute(target)
+        ? match
+        : `include::${path.join(pageDirectory, target)}[`,
+  );
+}
+
+/**
  * Confines `include::` in site pages to the site's asciidoc directory by real
  * path. Asciidoctor's safe mode only compares paths as written, so a link
  * inside the directory could otherwise reach a file elsewhere. A refused

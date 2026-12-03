@@ -6,6 +6,7 @@ import { micronautExtensionRegistry } from "../asciidoc/extensions/index.ts";
 import { renderAsciiDoc } from "../asciidoc/rendering.ts";
 import { isMavenSiteDescriptor } from "./docs-source.ts";
 import {
+  anchorMavenSiteIncludes,
   mavenSiteAttributes,
   readMavenSite,
   type MavenSitePage,
@@ -256,7 +257,8 @@ async function renderMavenSite(
   );
   // Site pages are plain AsciiDoc: the Micronaut guide macros, which read
   // project files of their own, are not registered for them. Includes resolve
-  // from the asciidoc directory, in safe mode, and must stay inside it.
+  // from the including file's directory, in safe mode jailed to the asciidoc
+  // directory, and their real paths must stay inside it.
   const siteRegistry = asciidoctor.Extensions.create();
   if (site.asciidocDirectory) {
     registerMavenSiteIncludeGuard(
@@ -283,8 +285,12 @@ async function renderMavenSite(
     const converted = await convertSource(
       asciidoctor,
       context,
-      // Read from the real path the navigation verified, and only from there.
-      await readMavenSitePage(site, page),
+      // Read from the real path the navigation verified, and only from there;
+      // its includes resolve from the page's own directory.
+      anchorMavenSiteIncludes(
+        await readMavenSitePage(site, page),
+        path.dirname(path.join(site.asciidocDirectory!, page.sourceFile)),
+      ),
       path.posix.join(sourceDirectory, page.sourceFile),
       {
         baseDirectory: site.asciidocDirectory,

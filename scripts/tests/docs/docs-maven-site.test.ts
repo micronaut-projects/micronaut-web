@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 
 import {
+  anchorMavenSiteIncludes,
   fragmentIds,
   isInside,
   mavenSitePagePath,
@@ -74,6 +75,35 @@ describe("fragmentIds", () => {
 
   test("keeps a malformed escape as written instead of throwing", () => {
     assert.deepEqual(fragmentIds("caf%E9%"), ["caf%E9%"]);
+  });
+});
+
+describe("anchorMavenSiteIncludes", () => {
+  test("anchors a page's relative include targets at its directory", () => {
+    const directory = path.join(path.sep, "site", "asciidoc", "examples");
+    assert.equal(
+      anchorMavenSiteIncludes(
+        [
+          "include::shared.adoc[tag=x]",
+          "include::../common.adoc[]",
+          "include::{sourcedir}/x.adoc[]",
+          "include::https://example.com/x.adoc[]",
+          `include::${path.join(path.sep, "abs.adoc")}[]`,
+          "\\include::shared.adoc[]",
+          "// include::shared.adoc[]",
+        ].join("\n"),
+        directory,
+      ),
+      [
+        `include::${path.join(directory, "shared.adoc")}[tag=x]`,
+        `include::${path.join(path.sep, "site", "asciidoc", "common.adoc")}[]`,
+        "include::{sourcedir}/x.adoc[]",
+        "include::https://example.com/x.adoc[]",
+        `include::${path.join(path.sep, "abs.adoc")}[]`,
+        "\\include::shared.adoc[]",
+        "// include::shared.adoc[]",
+      ].join("\n"),
+    );
   });
 });
 
@@ -249,7 +279,11 @@ describe("Maven site rendering", () => {
   async function renderSite(
     t: TestContext,
     pageSource: string[],
-    { strict = false, setup = async (_asciidoc: string) => {} } = {},
+    {
+      strict = false,
+      page = "index.adoc",
+      setup = async (_asciidoc: string) => {},
+    } = {},
   ): Promise<string> {
     const docsDirectory = await temporaryDirectory(
       t,
@@ -264,7 +298,9 @@ describe("Maven site rendering", () => {
     const asciidoc = path.join(repository, "plugin", "src", "site", "asciidoc");
     await writeTextFile(
       path.join(repository, docsSourceFile),
-      siteXml(['<item name="Introduction" href="index.html"/>']),
+      siteXml([
+        `<item name="Page" href="${page.replace(/\.adoc$/, ".html")}"/>`,
+      ]),
     );
     await writeTextFile(path.join(docsDirectory, "elsewhere.adoc"), [
       "Text from elsewhere.",
@@ -275,7 +311,7 @@ describe("Maven site rendering", () => {
     await writeTextFile(path.join(asciidoc, "shared.adoc"), [
       "Shared site text.",
     ]);
-    await writeTextFile(path.join(asciidoc, "index.adoc"), pageSource);
+    await writeTextFile(path.join(asciidoc, page), pageSource);
     await setup(asciidoc);
     return renderProject(
       asciidoctor,
@@ -285,6 +321,72 @@ describe("Maven site rendering", () => {
       { strict },
     );
   }
+
+  // A page in a subdirectory, as the plugin's examples are: its includes
+  // resolve from its own directory, and nested includes from the file that
+  // contains them, as Maven's site build resolves them.
+  const nestedPage = {
+    page: "examples/run.adoc",
+    setup: async (asciidoc: string): Promise<void> => {
+      await writeTextFile(path.join(asciidoc, "examples", "sibling.adoc"), [
+        "Sibling text.",
+        "",
+        "include::parts/part.adoc[]",
+      ]);
+      await writeTextFile(
+        path.join(asciidoc, "examples", "parts", "part.adoc"),
+        ["Nested part text."],
+      );
+      await writeTextFile(path.join(asciidoc, "examples", "shared.adoc"), [
+        "Example shared text.",
+      ]);
+      await writeTextFile(path.join(asciidoc, "common.adoc"), [
+        "Common site text.",
+      ]);
+      await writeTextFile(path.join(asciidoc, "..", "escape.adoc"), [
+        "Text beside the asciidoc directory.",
+      ]);
+    },
+  };
+
+  test("resolves a nested page's includes from its own directory", async (t) => {
+    const html = await renderSite(
+      t,
+      [
+        "= Run",
+        "",
+        "include::sibling.adoc[]",
+        "",
+        "include::shared.adoc[]",
+        "",
+        "include::../common.adoc[]",
+      ],
+      { ...nestedPage, strict: true },
+    );
+    assert.match(html, /Sibling text\./);
+    // The page's own directory wins over the asciidoc directory's file.
+    assert.match(html, /Example shared text\./);
+    assert.doesNotMatch(html, /Shared site text\./);
+    assert.match(html, /Nested part text\./);
+    assert.match(html, /Common site text\./);
+  });
+
+  test("refuses a nested page's include that leaves the asciidoc directory", async (t) => {
+    const source = [
+      "= Run",
+      "",
+      "include::../../escape.adoc[]",
+      "",
+      "Own text.",
+    ];
+    const html = await renderSite(t, source, nestedPage);
+    assert.match(html, /Own text\./);
+    assert.doesNotMatch(html, /Text beside the asciidoc directory/);
+    await assert.rejects(
+      renderSite(t, source, { ...nestedPage, strict: true }),
+      /illegal reference to ancestor|include file not/,
+    );
+  });
 
   test("includes files from the asciidoc directory", async (t) => {
     const html = await renderSite(
