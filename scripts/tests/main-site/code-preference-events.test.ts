@@ -7,17 +7,33 @@ import { before, beforeEach, describe, test } from "node:test";
  * follows one selection through the same listeners a guide page runs.
  */
 const storage = new Map<string, string>();
+const location = {
+  hostname: "guides.micronaut.io",
+  href: "https://guides.micronaut.io/demo-gradle-java/",
+  search: "",
+  hash: "",
+  pathname: "/demo-gradle-java/",
+  replace: () => {},
+};
+function visit(url: string) {
+  const parsed = new URL(url);
+  location.href = parsed.href;
+  location.search = parsed.search;
+  location.hash = parsed.hash;
+  location.pathname = parsed.pathname;
+}
 const page = Object.assign(new EventTarget(), {
-  location: {
-    hostname: "guides.micronaut.io",
-    href: "https://guides.micronaut.io/demo-gradle-java/",
-    search: "",
-    hash: "",
-    pathname: "/demo-gradle-java/",
-    replace: () => {},
+  location,
+  history: {
+    state: null,
+    replaceState: (_state: unknown, _title: string, url: URL | string) =>
+      visit(String(url)),
   },
 });
 const globals = globalThis as unknown as Record<string, unknown>;
+const documentListeners = new Map<string, (event: unknown) => void>();
+class StubElement {}
+globals.Element = StubElement;
 globals.window = page;
 globals.document = {
   get cookie() {
@@ -28,8 +44,23 @@ globals.document = {
   },
   documentElement: { dataset: {} as Record<string, string> },
   querySelectorAll: () => [],
-  addEventListener: () => {},
+  addEventListener: (type: string, listener: (event: unknown) => void) =>
+    documentListeners.set(type, listener),
 };
+
+/** A click on a "Different variants" link, as the guide reader sees it. */
+function clickVariantLink(language: string, buildTool: string) {
+  const link = {
+    dataset: {
+      guideVariantLanguage: language,
+      guideVariantBuildTool: buildTool,
+    },
+  };
+  const target = Object.assign(Object.create(StubElement.prototype), {
+    closest: () => link,
+  });
+  documentListeners.get("click")?.({ target });
+}
 globals.localStorage = {
   getItem: (key: string) => storage.get(key) ?? null,
   setItem: (key: string, value: string) => void storage.set(key, value),
@@ -90,16 +121,67 @@ describe("code preference events with cookies disabled", () => {
   test("a snippet build-tool tab notifies the page once", () => {
     storage.set(
       guides.GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
-      JSON.stringify({ language: "python", buildTool: "pyronaut" }),
+      JSON.stringify({ language: "kotlin", buildTool: "gradle" }),
     );
 
     buildTool.saveBuildToolPreference("maven");
 
     assert.deepEqual(counts, { language: 0, buildTool: 1, guide: 1 });
     assert.deepEqual(storedGuidePreference(), {
+      language: "kotlin",
+      buildTool: "maven",
+    });
+  });
+
+  test("a Maven tab moving Python to Java announces Java once", () => {
+    storage.set(
+      guides.GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
+      JSON.stringify({ language: "python", buildTool: "pyronaut" }),
+    );
+    const announced: unknown[] = [];
+    const listener = (event: Event) =>
+      announced.push((event as CustomEvent<{ language: string }>).detail);
+    page.addEventListener(language.PROGRAMMING_LANGUAGE_EVENT, listener);
+
+    buildTool.saveBuildToolPreference("maven");
+    page.removeEventListener(language.PROGRAMMING_LANGUAGE_EVENT, listener);
+
+    // The header menu and snippets hear Java, and nothing fires again.
+    assert.deepEqual(announced, [{ language: "java" }]);
+    assert.deepEqual(counts, { language: 1, buildTool: 1, guide: 2 });
+    assert.deepEqual(storedGuidePreference(), {
       language: "java",
       buildTool: "maven",
     });
+  });
+
+  test("a variant link keeps its language over a stale lang query", () => {
+    visit(
+      "https://guides.micronaut.io/demo-gradle-java/?lang=java&ref=share#setup",
+    );
+
+    clickVariantLink("kotlin", "gradle");
+    visit("https://guides.micronaut.io/demo-gradle-java/");
+
+    assert.deepEqual(storedGuidePreference(), {
+      language: "kotlin",
+      buildTool: "gradle",
+    });
+    assert.deepEqual(counts, { language: 1, buildTool: 1, guide: 3 });
+  });
+
+  test("the variant link drops the conflicting query and keeps the rest", () => {
+    visit(
+      "https://guides.micronaut.io/demo-gradle-java/?lang=java&ref=share#setup",
+    );
+
+    clickVariantLink("kotlin", "gradle");
+
+    assert.equal(
+      location.href,
+      "https://guides.micronaut.io/demo-gradle-java/?ref=share#setup",
+    );
+    visit("https://guides.micronaut.io/demo-gradle-java/");
   });
 
   test("a guide picker or variant choice notifies the page once", () => {

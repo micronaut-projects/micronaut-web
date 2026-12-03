@@ -87,7 +87,16 @@ export function CodeLanguageMenu({ className }: { className?: string }) {
   }, []);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        // The checked item follows the same root attribute the trigger shows,
+        // so it is right even after a change that announced no event.
+        const shown = document.documentElement.dataset.codeLanguage;
+        if (open && isProgrammingLanguage(shown)) {
+          setLanguage(shown);
+        }
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"

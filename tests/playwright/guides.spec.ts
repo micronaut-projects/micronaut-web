@@ -690,6 +690,98 @@ test("choosing a language in the header replaces a shared link's lang query", as
   expect(failures).toEqual([]);
 });
 
+test("a variant link keeps its language over a shared link's lang query", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  await page.goto(
+    appPath(
+      "/guides/creating-your-first-micronaut-app-gradle-java/?lang=java&ref=share",
+    ),
+  );
+  // The reader's "Different variants" list.
+  await page
+    .locator(
+      "a[data-guide-variant-language='kotlin'][data-guide-variant-build-tool='gradle']:visible",
+    )
+    .first()
+    .click();
+  await expect(page).toHaveURL(
+    guideUrlPattern("creating-your-first-micronaut-app-gradle-kotlin"),
+  );
+  expect(
+    (await context.cookies()).find(
+      (cookie) => cookie.name === "micronaut-code-language",
+    )?.value,
+  ).toBe("kotlin");
+
+  // The stale ?lang=java did not write Java back: the next neutral guide
+  // link still opens Kotlin.
+  await page.goto(appPath("/guides/micronaut-http-client/"));
+  await expect(page).toHaveURL(
+    guideUrlPattern("micronaut-http-client-gradle-kotlin"),
+  );
+
+  expect(failures).toEqual([]);
+});
+
+test("a Maven snippet tab moving a Python choice to Java updates the header menu", async ({
+  page,
+  context,
+}) => {
+  const failures = collectBrowserFailures(page);
+
+  // Python/Pyronaut saved, then a Java/Maven guide opened directly.
+  await context.addCookies([
+    {
+      name: "micronaut-code-language",
+      value: "python",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "micronaut-guides-variant-preference",
+      JSON.stringify({ language: "python", buildTool: "pyronaut" }),
+    );
+  });
+  await page.goto(appPath("/guides/adding-commit-info-maven-java/"));
+  const languageMenu = page.getByRole("button", {
+    name: /^Code examples language:/,
+  });
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Python",
+  );
+
+  await page
+    .locator(
+      "[data-generated-docs] .docs-snippet-template button[role='tab'][data-lang='maven']",
+    )
+    .first()
+    .click();
+
+  // The guide stays open; the trigger and the menu's checked item both say
+  // Java, since Maven cannot build Python.
+  await expect(page).toHaveURL(
+    guideUrlPattern("adding-commit-info-maven-java"),
+  );
+  await expect(languageMenu).toHaveAccessibleName(
+    "Code examples language: Java",
+  );
+  await openCodeLanguageMenu(page);
+  await expect(
+    page.getByRole("menuitemradio", { name: "Java" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(
+    page.getByRole("menuitemradio", { name: "Python" }),
+  ).toHaveAttribute("aria-checked", "false");
+
+  expect(failures).toEqual([]);
+});
+
 test("a language chosen on another surface replaces a saved Python guide choice", async ({
   page,
   context,

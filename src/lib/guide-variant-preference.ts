@@ -96,6 +96,21 @@ export function readGuideVariantPreference():
     : resolved;
 }
 
+/**
+ * The saved preference alone, without a shared link's `?lang=`/`?build=`.
+ * Listeners that follow a reader's explicit choice read this, so a stale
+ * query on the open page never overwrites the choice that was just made.
+ */
+export function readSavedGuideVariantPreference():
+  GuideVariantPreference | undefined {
+  const resolved = resolveGuideVariantPreference({
+    stored: readStoredGuideVariantPreference(),
+    cookieLanguage: readProgrammingLanguageCookiePreference(),
+    cookieBuildTool: readBuildToolCookiePreference(),
+  });
+  return resolved && normalizeGuidePreference(resolved);
+}
+
 function readStoredGuideVariantPreference():
   GuideVariantPreference | undefined {
   try {

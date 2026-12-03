@@ -1,14 +1,19 @@
-import { readCodePreferenceQuery } from "../lib/code-preference-query.ts";
+import {
+  dropConflictingCodeQuery,
+  readCodePreferenceQuery,
+} from "../lib/code-preference-query.ts";
 import {
   GUIDE_VARIANT_PREFERENCE_EVENT,
   matchGuideVariant,
   normalizeGuidePreference,
   readGuideVariantPreference,
+  readSavedGuideVariantPreference,
   saveGuideVariantPreference,
   type GuideVariantPreference,
 } from "../lib/guide-variant-preference.ts";
 import {
   isProgrammingLanguage,
+  notifyProgrammingLanguageChange,
   PROGRAMMING_LANGUAGE_EVENT,
   type ProgrammingLanguage,
 } from "../lib/programming-language-preference.ts";
@@ -62,7 +67,8 @@ window.addEventListener(GUIDE_VARIANT_PREFERENCE_EVENT, (event) => {
 
 // Choosing a variant from the guide reader's "Different variants" list stores
 // the same preference the guides index uses for its "Read" links, and tells
-// the page (header menu, snippets) once.
+// the page (header menu, snippets) once. It is an explicit choice, so a shared
+// link's ?lang=/?build= is dropped first and cannot be read back over it.
 document.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) {
@@ -75,9 +81,13 @@ document.addEventListener("click", (event) => {
   const buildTool = link?.dataset.guideVariantBuildTool;
   if (language && buildTool) {
     followingVariantLink = true;
+    dropConflictingCodeQuery(language, true);
     saveGuideVariantPreference({ language, buildTool });
   }
 });
+
+// The listeners below follow a choice the reader just made, so they read the
+// saved preference without the page's query: a stale ?lang= must not undo it.
 
 // When the global language changes (header menu, docs tab, guide picker),
 // update the guide preference, keeping the build tool where it pairs with the
@@ -90,7 +100,7 @@ window.addEventListener(PROGRAMMING_LANGUAGE_EVENT, (event) => {
     return;
   }
   const next = resolveGuideVariantPreference({
-    stored: readGuideVariantPreference(),
+    stored: readSavedGuideVariantPreference(),
     cookieLanguage: detail.language,
     cookieBuildTool: readBuildToolCookiePreference(),
   });
@@ -101,13 +111,16 @@ window.addEventListener(PROGRAMMING_LANGUAGE_EVENT, (event) => {
   }
 });
 
+// A Gradle or Maven choice (a docs snippet tab) cannot build Python, so it
+// moves a Python preference to Java. That changes the language, which the
+// header menu and snippets must hear about: announce it once. The language
+// listener above only stores, never announces, so this cannot loop.
 window.addEventListener(BUILD_TOOL_EVENT, (event) => {
   const detail = (event as CustomEvent<{ buildTool?: string }>).detail;
   if (!isBuildTool(detail?.buildTool)) {
     return;
   }
-  const existing = readGuideVariantPreference();
-  // Gradle and Maven do not build the Python variants.
+  const existing = readSavedGuideVariantPreference();
   const currentLanguage =
     !existing?.language || existing.language === "python"
       ? "java"
@@ -119,4 +132,10 @@ window.addEventListener(BUILD_TOOL_EVENT, (event) => {
     }),
     { notify: false },
   );
+  if (
+    existing?.language !== currentLanguage &&
+    isProgrammingLanguage(currentLanguage)
+  ) {
+    notifyProgrammingLanguageChange(currentLanguage);
+  }
 });
