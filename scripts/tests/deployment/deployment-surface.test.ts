@@ -11,6 +11,7 @@ import { externalDocsRedirectProblems } from "../../shared/external-docs-redirec
 import { publishDocsSurface } from "../../publish-docs-surface.ts";
 import { publishDocsSnapshotRedirects } from "../../publish-docs-snapshot.ts";
 import { configurePagesDeployment } from "../../configure-pages-deployment.ts";
+import { assertLegacyDocsAssets } from "../../shared/legacy-docs-assets.ts";
 import {
   isNewestPublishedDocsVersion,
   supersedingDocsLineRelease,
@@ -249,6 +250,7 @@ test("generated docs and guides dynamic route files use surface guards", async (
     ["src/pages/docs/[slug].astro", "shouldBuildDocsRoutes"],
     ["src/pages/docs/[searchIndex].json.ts", "shouldBuildDocsRoutes"],
     ["src/pages/docs/assets/[...path].ts", "shouldBuildDocsRoutes"],
+    ["src/pages/docs/img/[asset].ts", "shouldBuildDocsRoutes"],
     ["src/pages/guides/[slug].astro", "shouldBuildGuidesRoutes"],
     ["src/pages/guides/[slug].html.ts", "shouldBuildGuidesRoutes"],
     ["src/pages/guides/[download].zip.ts", "shouldBuildGuidesRoutes"],
@@ -296,6 +298,11 @@ test("docs pruning publishes docs at the repository root", async (t) => {
     true,
   );
   assert.equal(await exists(path.join(dist, "latest.html")), true);
+  // Shipped Micronaut releases link this logo from generated reports.
+  assert.equal(
+    await exists(path.join(dist, "latest", "img", "micronaut-logo-white.svg")),
+    true,
+  );
   assert.equal(await exists(path.join(dist, "robots.txt")), true);
   assert.equal(await exists(path.join(dist, "sitemap-index.xml")), true);
   assert.equal(await exists(path.join(dist, "sitemap-0.xml")), true);
@@ -1286,6 +1293,7 @@ test("/latest redirects to the published line instead of copying it", async (t) 
       "Micronaut Core docs",
     ),
   );
+  await writeTextFile(dist, "5.1.x/img/micronaut-logo-white.svg", "<svg/>");
 
   await publishDocsSurface({
     distDirectory: dist,
@@ -1331,6 +1339,99 @@ test("/latest redirects to the published line instead of copying it", async (t) 
     "utf8",
   );
   assert.match(lineIndex, /href="\/micronaut-docs-v2\/5\.1\.x\/core\/"/);
+
+  // Except the files shipped releases embed from /latest, which an image
+  // request cannot reach through a redirect page.
+  assert.equal(
+    await fs.readFile(
+      path.join(published, "latest", "img", "micronaut-logo-white.svg"),
+      "utf8",
+    ),
+    "<svg/>",
+  );
+});
+
+test("publishing latest fails before touching the published tree when a legacy asset is missing", async (t) => {
+  const dist = await temporaryDirectory(t);
+  const published = await temporaryDirectory(t);
+  await writeFiles(dist, ["_astro/app.js", "5.1.x/index.html"]);
+  await writeFiles(published, ["latest/index.html", "5.0.x/index.html"]);
+  const before = await listTree(published);
+
+  await assert.rejects(
+    publishDocsSurface({
+      distDirectory: dist,
+      publishedDirectory: published,
+      version: "5.1.1",
+      base: "/",
+      latest: true,
+    }),
+    /Cannot publish \/latest: .* is missing img\/micronaut-logo-white\.svg/,
+  );
+  assert.deepEqual(await listTree(published), before);
+
+  // A non-latest publish leaves /latest alone, so it does not need them.
+  await publishDocsSurface({
+    distDirectory: dist,
+    publishedDirectory: published,
+    version: "5.1.1",
+    base: "/",
+    latest: false,
+  });
+  assert.equal(await exists(path.join(published, "5.1.x", "index.html")), true);
+});
+
+test("docs build check requires legacy assets with their source bytes", async (t) => {
+  const docsDirectory = await temporaryDirectory(t);
+  const check = () =>
+    assertLegacyDocsAssets({ docsDirectory, projectDirectory });
+
+  await assert.rejects(check(), /img\/micronaut-logo-white\.svg is missing/);
+  await writeTextFile(docsDirectory, "img/micronaut-logo-white.svg", "<svg/>");
+  await assert.rejects(
+    check(),
+    /img\/micronaut-logo-white\.svg does not match public\/micronaut-assets\/logos\/micronaut-horizontal-white\.svg/,
+  );
+  await fs.copyFile(
+    path.join(
+      projectDirectory,
+      "public/micronaut-assets/logos/micronaut-horizontal-white.svg",
+    ),
+    path.join(docsDirectory, "img", "micronaut-logo-white.svg"),
+  );
+  await check();
+});
+
+test("docs surface build checks its output for the legacy assets", async () => {
+  const buildSurface = await fs.readFile(
+    path.join(projectDirectory, "scripts", "build-surface.ts"),
+    "utf8",
+  );
+  assert.match(
+    buildSurface,
+    /if \(surface === "docs"\) \{\s*await assertLegacyDocsAssets\(/,
+  );
+});
+
+test("legacy docs assets come from files in the repository", async () => {
+  const { legacyDocsAssets } = await import(
+    pathToFileURL(
+      path.join(projectDirectory, "src", "lib", "legacy-docs-assets.ts"),
+    ).href
+  );
+  assert.ok(
+    legacyDocsAssets.some(
+      (asset: { path: string }) =>
+        asset.path === "img/micronaut-logo-white.svg",
+    ),
+  );
+  for (const asset of legacyDocsAssets as Array<{ source: string }>) {
+    assert.match(
+      await fs.readFile(path.join(projectDirectory, asset.source), "utf8"),
+      /<svg\b/,
+      asset.source,
+    );
+  }
 });
 
 test("/snapshot enters the snapshot Pages site instead of copying it", async (t) => {
@@ -1561,6 +1662,7 @@ test("docs publish merge preserves shared assets and updates version roots", asy
     "sitemap-0.xml",
     "4.10.x/index.html",
     "4.10.x/core/index.html",
+    "4.10.x/img/micronaut-logo-white.svg",
     "micronaut-assets/icons/brands/apachekafka.svg",
     "micronaut-assets/icons/projects/reactor.webp",
   ]);
@@ -1697,6 +1799,7 @@ test("docs publish migrates retained versions to a custom domain", async (t) => 
     "_astro/new.js",
     "5.0.x/index.html",
     "5.0.x/core/index.html",
+    "5.0.x/img/micronaut-logo-white.svg",
   ]);
   await writeTextFile(dist, "CNAME", "docs.micronaut.io\n");
   await writeTextFile(
@@ -1820,6 +1923,7 @@ async function fakeDist(t: TestContext) {
     "docs/core/index.html",
     "docs/assets/core/docs/img/diagram.svg",
     "docs/search-index.json",
+    "docs/img/micronaut-logo-white.svg",
     "guides/index.html",
     "guides/micronaut-http-client/index.html",
     "guides/assets/micronaut-http-client/images/client.png",
@@ -1899,6 +2003,18 @@ async function temporaryDirectory(t: TestContext) {
   );
   t.after(() => fs.rm(directory, { force: true, recursive: true }));
   return directory;
+}
+
+async function listTree(directory: string): Promise<string[]> {
+  const entries = await fs.readdir(directory, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  return entries
+    .map((entry) =>
+      path.relative(directory, path.join(entry.parentPath, entry.name)),
+    )
+    .sort();
 }
 
 async function writeFiles(directory: string, files: string[]) {

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, stringArg } from "./shared/cli.ts";
 import { copyCrawlerFiles } from "./shared/crawler-files.ts";
 import { pruneUnreferencedAstroAssets } from "./prune-surface.ts";
+import { requireLegacyDocsAssets } from "./shared/legacy-docs-assets.ts";
 import {
   mergeSharedSurfaceAssets,
   pruneUnusedHashedSurfaceAssets,
@@ -18,6 +19,7 @@ import {
   resolveDeploymentSettings,
   type DeploymentSettings,
 } from "../src/lib/deployment-defaults.ts";
+import { legacyDocsAssets } from "../src/lib/legacy-docs-assets.ts";
 import { clientRedirectDocument } from "../src/lib/route-compatibility.ts";
 
 type SurfaceUrls = Pick<
@@ -83,6 +85,11 @@ export async function publishDocsSurface({
   }
   const publishVersion = sanitizeVersion(version);
   const publishLine = docsVersionLine(publishVersion);
+  const docsSource = await docsRootSource(distDirectory, publishLine);
+  if (latest) {
+    // Checked before anything in the published tree is touched.
+    await requireLegacyDocsAssets(docsSource);
+  }
   await fs.mkdir(publishedDirectory, { recursive: true });
   const previousDeployment = await readDeploymentMetadata(publishedDirectory);
   const resolvedSurfaceUrls =
@@ -129,10 +136,7 @@ export async function publishDocsSurface({
   await writeNoJekyll(publishedDirectory);
 
   const lineDirectory = path.join(publishedDirectory, publishLine);
-  await replaceIfExists(
-    await docsRootSource(distDirectory, publishLine),
-    lineDirectory,
-  );
+  await replaceIfExists(docsSource, lineDirectory);
   await writeRedirect(
     path.join(publishedDirectory, `${publishLine}.html`),
     withBase(base, `/${publishLine}/`),
@@ -214,6 +218,20 @@ async function writeLatestRedirects(
       redirectDestination(html) ||
       withBase(base, `/${line}/${pageDirectory(page)}`),
   });
+  // Shipped releases embed these files from `/latest/` directly, and an image
+  // cannot follow a redirect page, so they are the one copy kept under it.
+  for (const asset of legacyDocsAssets) {
+    const target = path.join(
+      publishedDirectory,
+      "latest",
+      ...asset.path.split("/"),
+    );
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.copyFile(
+      path.join(publishedDirectory, line, ...asset.path.split("/")),
+      target,
+    );
+  }
 }
 
 /**

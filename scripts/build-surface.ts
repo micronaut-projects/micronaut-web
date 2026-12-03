@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parseArgs, stringArg } from "./shared/cli.ts";
+import { assertLegacyDocsAssets } from "./shared/legacy-docs-assets.ts";
 
 type Surface = "main" | "docs" | "guides";
 
@@ -34,6 +35,17 @@ async function main(): Promise<void> {
     ["scripts/prune-surface.ts", "--surface", surface],
     env,
   );
+  if (surface === "docs") {
+    await assertLegacyDocsAssets({
+      docsDirectory: path.join(
+        projectDirectory,
+        "dist",
+        ...(env.MICRONAUT_DOCS_ROOT || "/").split("/").filter(Boolean),
+      ),
+      projectDirectory,
+    });
+    console.log("Validated legacy docs assets.");
+  }
 }
 
 function surfaceEnvironment(surface: Surface): NodeJS.ProcessEnv {
