@@ -444,70 +444,215 @@ test("docs pruning keeps redirect stubs for externally published projects", asyn
   }
 });
 
+const externalDocsProjects = [
+  { slug: "core" },
+  { slug: "pyronaut", externalUrl: "https://pyronaut.io/docs/" },
+  {
+    slug: "maven",
+    externalUrl:
+      "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+  },
+];
+const docsSurfaceEnv = {
+  MICRONAUT_DEPLOY_SURFACE: "docs",
+  ASTRO_BASE: "/micronaut-docs-v2/",
+  MICRONAUT_DOCS_ROOT: "/latest",
+  MICRONAUT_DOCS_LATEST_ROOT: "/latest",
+};
+
+function sitemapDocument(locs: string[]) {
+  return `<urlset>${locs.map((loc) => `<url><loc>${loc}</loc></url>`).join("")}</urlset>`;
+}
+
+async function writeExternalDocsStubs(
+  dist: string,
+  destinations: Record<string, string>,
+) {
+  await writeTextFile(dist, "docs/core/index.html", "<p>Core</p>");
+  for (const [slug, destination] of Object.entries(destinations)) {
+    await writeTextFile(
+      dist,
+      `docs/${slug}/index.html`,
+      clientRedirectDocument(destination, slug),
+    );
+  }
+}
+
 test("the build check requires noindex redirect stubs for externally published projects", async (t) => {
   const dist = await temporaryDirectory(t);
-  const projects = [
-    { slug: "core" },
-    { slug: "pyronaut", externalUrl: "https://pyronaut.io/docs/" },
-    {
-      slug: "maven",
-      externalUrl:
-        "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
-    },
-  ];
-  await writeTextFile(dist, "docs/core/index.html", "<p>Core</p>");
-  await writeTextFile(
-    dist,
-    "docs/pyronaut/index.html",
-    clientRedirectDocument("https://pyronaut.io/docs/", "Pyronaut"),
-  );
+  await writeExternalDocsStubs(dist, {
+    pyronaut: "https://pyronaut.io/docs/",
+  });
   await writeTextFile(dist, "docs/maven/index.html", "<p>Placeholder</p>");
   await writeTextFile(
     dist,
     "sitemap-0.xml",
-    "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url><url><loc>https://docs.micronaut.io/latest/maven/</loc></url></urlset>",
+    sitemapDocument([
+      "https://micronaut-projects.github.io/micronaut-docs-v2/latest/core/",
+      "https://micronaut-projects.github.io/micronaut-docs-v2/latest/maven/",
+    ]),
   );
 
-  const expectedProblems = [
-    "/docs/maven/ is not a noindex redirect stub",
-    "/docs/maven/ does not redirect to its published guide",
-    "/docs/maven/ is listed in the sitemap",
-  ];
-  for (const surface of ["docs", "all"] as const) {
-    assert.deepEqual(
-      await externalDocsRedirectProblems(dist, projects, surface),
-      expectedProblems,
-    );
-  }
+  assert.deepEqual(
+    await externalDocsRedirectProblems(
+      dist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
+    [
+      "/docs/maven/ is not a noindex redirect stub",
+      "/docs/maven/ does not redirect to https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+      "/docs/maven/ is listed in the sitemap as /micronaut-docs-v2/latest/maven/",
+    ],
+  );
+  // An all-surface build serves docs at /docs/ below the base.
+  await writeTextFile(
+    dist,
+    "sitemap-0.xml",
+    sitemapDocument(["https://micronaut-projects.github.io/docs/maven/"]),
+  );
+  assert.deepEqual(
+    await externalDocsRedirectProblems(dist, externalDocsProjects, {}),
+    [
+      "/docs/maven/ is not a noindex redirect stub",
+      "/docs/maven/ does not redirect to https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+      "/docs/maven/ is listed in the sitemap as /docs/maven/",
+    ],
+  );
 
   // The main and guides surfaces write `docs/` (the docs index) but build no
   // project routes, so a missing stub there is expected, not a problem.
   const mainLikeDist = await temporaryDirectory(t);
   await writeTextFile(mainLikeDist, "docs/index.html", "<p>Docs</p>");
-  for (const surface of ["main", "guides"] as const) {
+  for (const surface of ["main", "guides"]) {
     assert.deepEqual(
-      await externalDocsRedirectProblems(mainLikeDist, projects, surface),
+      await externalDocsRedirectProblems(mainLikeDist, externalDocsProjects, {
+        MICRONAUT_DEPLOY_SURFACE: surface,
+      }),
       [],
     );
   }
   assert.deepEqual(
-    await externalDocsRedirectProblems(mainLikeDist, projects, "docs"),
+    await externalDocsRedirectProblems(
+      mainLikeDist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
     ["/docs/pyronaut/ was not built", "/docs/maven/ was not built"],
   );
 
   await writeTextFile(
     dist,
     "docs/maven/index.html",
-    clientRedirectDocument(projects[2].externalUrl!, "Maven"),
+    clientRedirectDocument(externalDocsProjects[2].externalUrl!, "Maven"),
   );
   await writeTextFile(
     dist,
     "sitemap-0.xml",
-    "<urlset><url><loc>https://docs.micronaut.io/latest/core/</loc></url></urlset>",
+    sitemapDocument([
+      "https://micronaut-projects.github.io/micronaut-docs-v2/latest/core/",
+    ]),
   );
   assert.deepEqual(
-    await externalDocsRedirectProblems(dist, projects, "docs"),
+    await externalDocsRedirectProblems(
+      dist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
     [],
+  );
+});
+
+test("the build check rejects redirect stubs that open another project's guide", async (t) => {
+  const dist = await temporaryDirectory(t);
+  await writeExternalDocsStubs(dist, {
+    pyronaut:
+      "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+    maven: "https://pyronaut.io/docs/",
+  });
+
+  assert.deepEqual(
+    await externalDocsRedirectProblems(
+      dist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
+    [
+      "/docs/pyronaut/ redirects to https://micronaut-projects.github.io/micronaut-maven-plugin/latest instead of https://pyronaut.io/docs/",
+      "/docs/maven/ redirects to https://pyronaut.io/docs/ instead of https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+    ],
+  );
+});
+
+test("the build check expects the Platform guide of the docs release being built", async (t) => {
+  const dist = await temporaryDirectory(t);
+  const projects = [
+    {
+      slug: "platform",
+      externalUrl:
+        "https://micronaut-projects.github.io/micronaut-platform/latest/guide/",
+    },
+  ];
+  const releaseEnv = { ...docsSurfaceEnv, MICRONAUT_DOCS_ROOT: "/5.2.17" };
+  await writeExternalDocsStubs(dist, {
+    platform:
+      "https://micronaut-projects.github.io/micronaut-platform/5.2.17/guide/",
+  });
+
+  assert.deepEqual(
+    await externalDocsRedirectProblems(dist, projects, releaseEnv),
+    [],
+  );
+  assert.deepEqual(
+    await externalDocsRedirectProblems(dist, projects, docsSurfaceEnv),
+    [
+      "/docs/platform/ redirects to https://micronaut-projects.github.io/micronaut-platform/5.2.17/guide/ instead of https://micronaut-projects.github.io/micronaut-platform/latest/guide/",
+    ],
+  );
+});
+
+test("the build check matches the full deployed docs route in the sitemap", async (t) => {
+  const dist = await temporaryDirectory(t);
+  await writeExternalDocsStubs(dist, {
+    pyronaut: "https://pyronaut.io/docs/",
+    maven: "https://micronaut-projects.github.io/micronaut-maven-plugin/latest",
+  });
+  // Pages elsewhere that only share the final slug are not the stub.
+  await writeTextFile(
+    dist,
+    "sitemap-0.xml",
+    sitemapDocument([
+      "https://micronaut-projects.github.io/micronaut-docs-v2/latest/core/",
+      "https://micronaut-projects.github.io/micronaut-docs-v2/blog/pyronaut/",
+      "https://micronaut-projects.github.io/micronaut-web/tag/maven/",
+      "https://micronaut-projects.github.io/micronaut-docs-v2/5.1.x/pyronaut/",
+    ]),
+  );
+  assert.deepEqual(
+    await externalDocsRedirectProblems(
+      dist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
+    [],
+  );
+
+  await writeTextFile(
+    dist,
+    "sitemap-1.xml",
+    sitemapDocument([
+      "https://micronaut-projects.github.io/micronaut-docs-v2/latest/pyronaut/",
+    ]),
+  );
+  assert.deepEqual(
+    await externalDocsRedirectProblems(
+      dist,
+      externalDocsProjects,
+      docsSurfaceEnv,
+    ),
+    [
+      "/docs/pyronaut/ is listed in the sitemap as /micronaut-docs-v2/latest/pyronaut/",
+    ],
   );
 });
 
@@ -702,7 +847,7 @@ test("every surface publishes crawler metadata for its own canonical pages", asy
   assert.match(astroConfig, /serialize: \(item\) =>/);
   assert.match(
     astroConfig,
-    /routeForSurface\(surface, sitemapPath\(pageUrl\)\)/,
+    /deployedPageUrl\(\{\s*deploySurface,\s*path: sitemapPath\(pageUrl\),/,
   );
   assert.match(layout, /name="robots" content="noindex"/);
   assert.match(layout, /property="og:image"/);

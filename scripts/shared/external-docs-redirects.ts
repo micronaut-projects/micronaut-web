@@ -1,7 +1,12 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import type { DeploySurface } from "../../src/lib/deployment-defaults.ts";
+import { docsProjectExternalUrl } from "../../src/lib/content-catalog.ts";
+import { resolveDeploymentSettings } from "../../src/lib/deployment-defaults.ts";
+import {
+  deployedPageUrl,
+  surfaceRootsFor,
+} from "../../src/lib/surface-path-rules.ts";
 import { shouldBuildDocsRoutes } from "../../src/lib/surface-routes.ts";
 
 type ExternalDocsProject = {
@@ -15,6 +20,11 @@ type ExternalDocsProject = {
  * shared `noindex` redirect stub there, which the sitemap leaves out. Returns
  * a description of every project for which the built `dist` breaks that.
  *
+ * `env` is the environment the build ran with (`process.env` for the
+ * post-build check), so the expected guide URL and sitemap route are the ones
+ * that build produced: Platform's guide follows the docs root, and the route
+ * carries the Astro base and docs root.
+ *
  * Only surfaces that build docs project routes are checked. The main and
  * guides surfaces still write `docs/` (the docs index and configuration
  * reference) but no `/docs/<slug>/` pages, so the directory alone says nothing.
@@ -22,47 +32,102 @@ type ExternalDocsProject = {
 export async function externalDocsRedirectProblems(
   distDirectory: string,
   projects: ExternalDocsProject[],
-  surface: DeploySurface,
+  env: Record<string, string | undefined>,
 ): Promise<string[]> {
-  if (!shouldBuildDocsRoutes(surface)) {
+  const settings = resolveDeploymentSettings(env);
+  if (!shouldBuildDocsRoutes(settings.deploySurface)) {
     return [];
   }
+  const roots = surfaceRootsFor(settings);
   const docsDirectory = path.join(distDirectory, "docs");
-  const sitemap = await readSitemaps(distDirectory);
+  const sitemapPathnames = await readSitemapPathnames(distDirectory);
   const problems: string[] = [];
   for (const project of projects) {
-    if (!project.externalUrl) {
+    const guideUrl = docsProjectExternalUrl(project, roots.docsRoot);
+    if (!guideUrl) {
       continue;
     }
+    const route = `/docs/${project.slug}/`;
     const file = path.join(docsDirectory, project.slug, "index.html");
     let stub: string;
     try {
       stub = await fs.readFile(file, "utf8");
     } catch {
-      problems.push(`/docs/${project.slug}/ was not built`);
+      problems.push(`${route} was not built`);
       continue;
     }
     if (!/<meta name="robots" content="noindex" \/>/.test(stub)) {
-      problems.push(`/docs/${project.slug}/ is not a noindex redirect stub`);
+      problems.push(`${route} is not a noindex redirect stub`);
     }
-    if (!/location\.replace\("https?:\/\//.test(stub)) {
+    const destination = redirectDestination(stub);
+    if (destination !== guideUrl) {
       problems.push(
-        `/docs/${project.slug}/ does not redirect to its published guide`,
+        destination
+          ? `${route} redirects to ${destination} instead of ${guideUrl}`
+          : `${route} does not redirect to ${guideUrl}`,
       );
     }
-    if (new RegExp(`/${project.slug}/</loc>`).test(sitemap)) {
-      problems.push(`/docs/${project.slug}/ is listed in the sitemap`);
+    const deployedPathname = new URL(
+      deployedPageUrl({
+        deploySurface: settings.deploySurface,
+        path: route,
+        roots,
+        base: env.ASTRO_BASE || "/",
+        site: settings.site,
+      }),
+    ).pathname;
+    if (sitemapPathnames.has(deployedPathname)) {
+      problems.push(`${route} is listed in the sitemap as ${deployedPathname}`);
     }
   }
   return problems;
 }
 
-async function readSitemaps(distDirectory: string): Promise<string> {
-  const files = (await fs.readdir(distDirectory)).filter((file) =>
-    /^sitemap-\d+\.xml$/.test(file),
-  );
+/** The target of the stub's `location.replace(...)`, as the browser reads it. */
+function redirectDestination(stub: string): string | undefined {
+  const literal = /location\.replace\(("(?:[^"\\]|\\.)*")/.exec(stub)?.[1];
+  if (!literal) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(literal);
+  } catch {
+    return undefined;
+  }
+}
+
+async function readSitemapPathnames(
+  distDirectory: string,
+): Promise<Set<string>> {
+  let files: string[];
+  try {
+    files = (await fs.readdir(distDirectory)).filter((file) =>
+      /^sitemap-\d+\.xml$/.test(file),
+    );
+  } catch {
+    return new Set();
+  }
   const contents = await Promise.all(
     files.map((file) => fs.readFile(path.join(distDirectory, file), "utf8")),
   );
-  return contents.join("\n");
+  const pathnames = new Set<string>();
+  for (const content of contents) {
+    for (const [, loc] of content.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+      try {
+        pathnames.add(new URL(decodeXml(loc.trim())).pathname);
+      } catch {
+        // A malformed entry is the sitemap generator's problem, not a stub.
+      }
+    }
+  }
+  return pathnames;
+}
+
+function decodeXml(value: string): string {
+  return value
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
 }

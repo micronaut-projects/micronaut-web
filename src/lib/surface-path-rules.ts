@@ -65,6 +65,41 @@ export function normalizedRoot(root: string) {
   return normalized.endsWith("/") ? normalized.slice(0, -1) : normalized;
 }
 
+/** The surface roots a deployment's settings describe, normalized. */
+export function surfaceRootsFor(settings: SurfaceRoots): SurfaceRoots {
+  return {
+    docsRoot: normalizedRoot(settings.docsRoot),
+    docsLatestRoot: normalizedRoot(settings.docsLatestRoot),
+    guidesRoot: normalizedRoot(settings.guidesRoot),
+    guidesLatestRoot: normalizedRoot(settings.guidesLatestRoot),
+  };
+}
+
+/**
+ * The absolute URL a built page is served from, and listed under in the
+ * sitemap: its authoring path rewritten for the surface being deployed (an
+ * all-surface build is served as the main site), below the Astro `base`, on
+ * the deployment's site origin. `astro.config.mjs` and the post-build
+ * redirect check share it so they cannot disagree about a route.
+ */
+export function deployedPageUrl({
+  deploySurface,
+  path,
+  roots,
+  base,
+  site,
+}: {
+  deploySurface: DeploySurface;
+  path: string;
+  roots: SurfaceRoots;
+  base: string;
+  site: string;
+}) {
+  const surface = deploySurface === "all" ? "main" : deploySurface;
+  const route = routeForSurface(surface, path, roots);
+  return new URL(`${base}${route.replace(/^\/+/, "")}`, site).toString();
+}
+
 /** Rewrites an authoring path for `surface` as served by this deployment. */
 export function routeForSurface(
   surface: SurfaceTarget,

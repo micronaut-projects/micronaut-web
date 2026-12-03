@@ -114,19 +114,22 @@ export function docsProjectFromCatalog(
 
 /**
  * The published guide a project links to instead of a page on this site, or
- * `undefined` when this site renders the project's docs itself.
+ * `undefined` when this site renders the project's docs itself. The Platform
+ * guide follows the docs release being built, so `root` defaults to this
+ * build's docs root; the post-build redirect check passes the root it checks.
  */
 export function docsProjectExternalUrl(
   project: Pick<DocsCatalogProject, "slug" | "externalUrl">,
+  root = docsRoot,
 ): string | undefined {
   if (project.slug === "platform") {
-    return micronautPlatformGuideUrl();
+    return micronautPlatformGuideUrl(root);
   }
   return project.externalUrl || undefined;
 }
 
-function micronautPlatformGuideUrl() {
-  const version = /^\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/.exec(docsRoot)?.[1];
+function micronautPlatformGuideUrl(root: string) {
+  const version = /^\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/.exec(root)?.[1];
   return `https://micronaut-projects.github.io/micronaut-platform/${version || "latest"}/guide/`;
 }
 
