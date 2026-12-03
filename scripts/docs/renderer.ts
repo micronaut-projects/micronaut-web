@@ -6,12 +6,11 @@ import { micronautExtensionRegistry } from "../asciidoc/extensions/index.ts";
 import { renderAsciiDoc } from "../asciidoc/rendering.ts";
 import { isMavenSiteDescriptor } from "./docs-source.ts";
 import {
-  anchorMavenSiteIncludes,
   mavenSiteAttributes,
   readMavenSite,
   type MavenSitePage,
   readMavenSitePage,
-  registerMavenSiteIncludeGuard,
+  registerMavenSiteIncludes,
   renamedIds,
   rewriteMavenSiteLinks,
 } from "./maven-site.ts";
@@ -255,18 +254,6 @@ async function renderMavenSite(
   const pageIds = new Map(
     pages.map((page) => [page.href, entryIds.get(page)!]),
   );
-  // Site pages are plain AsciiDoc: the Micronaut guide macros, which read
-  // project files of their own, are not registered for them. Includes resolve
-  // from the including file's directory, in safe mode jailed to the asciidoc
-  // directory, and their real paths must stay inside it.
-  const siteRegistry = asciidoctor.Extensions.create();
-  if (site.asciidocDirectory) {
-    registerMavenSiteIncludeGuard(
-      asciidoctor,
-      siteRegistry,
-      site.asciidocDirectory,
-    );
-  }
   // Every page renders and takes its final ids before any link between pages
   // is rewritten, so a link into another page reaches the element it names
   // there even when deduplication suffixed that element's id. Only pages
@@ -282,19 +269,27 @@ async function renderMavenSite(
       bodies.set(page.href, generatedMavenSitePage(page, publishedSiteUrl));
       continue;
     }
+    // Site pages are plain AsciiDoc: the Micronaut guide macros, which read
+    // project files of their own, are not registered for them. Includes
+    // resolve from the including file's directory, the page's own at the top,
+    // and their real paths must stay inside the asciidoc directory, which is
+    // also safe mode's jail.
+    const pageRegistry = asciidoctor.Extensions.create();
+    registerMavenSiteIncludes(
+      asciidoctor,
+      pageRegistry,
+      site.asciidocDirectory!,
+      path.dirname(path.join(site.asciidocDirectory!, page.sourceFile)),
+    );
     const converted = await convertSource(
       asciidoctor,
       context,
-      // Read from the real path the navigation verified, and only from there;
-      // its includes resolve from the page's own directory.
-      anchorMavenSiteIncludes(
-        await readMavenSitePage(site, page),
-        path.dirname(path.join(site.asciidocDirectory!, page.sourceFile)),
-      ),
+      // Read from the real path the navigation verified, and only from there.
+      await readMavenSitePage(site, page),
       path.posix.join(sourceDirectory, page.sourceFile),
       {
         baseDirectory: site.asciidocDirectory,
-        extensionRegistry: siteRegistry,
+        extensionRegistry: pageRegistry,
         safe: "safe",
       },
     );

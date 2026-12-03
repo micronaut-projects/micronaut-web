@@ -5,8 +5,8 @@ import path from "node:path";
 import { describe, test } from "node:test";
 
 import {
-  anchorMavenSiteIncludes,
   fragmentIds,
+  includeAttributeList,
   isInside,
   mavenSitePagePath,
   readMavenSite,
@@ -78,32 +78,19 @@ describe("fragmentIds", () => {
   });
 });
 
-describe("anchorMavenSiteIncludes", () => {
-  test("anchors a page's relative include targets at its directory", () => {
-    const directory = path.join(path.sep, "site", "asciidoc", "examples");
+describe("includeAttributeList", () => {
+  test("writes parsed include attributes back as an attribute list", () => {
     assert.equal(
-      anchorMavenSiteIncludes(
-        [
-          "include::shared.adoc[tag=x]",
-          "include::../common.adoc[]",
-          "include::{sourcedir}/x.adoc[]",
-          "include::https://example.com/x.adoc[]",
-          `include::${path.join(path.sep, "abs.adoc")}[]`,
-          "\\include::shared.adoc[]",
-          "// include::shared.adoc[]",
-        ].join("\n"),
-        directory,
-      ),
-      [
-        `include::${path.join(directory, "shared.adoc")}[tag=x]`,
-        `include::${path.join(path.sep, "site", "asciidoc", "common.adoc")}[]`,
-        "include::{sourcedir}/x.adoc[]",
-        "include::https://example.com/x.adoc[]",
-        `include::${path.join(path.sep, "abs.adoc")}[]`,
-        "\\include::shared.adoc[]",
-        "// include::shared.adoc[]",
-      ].join("\n"),
+      includeAttributeList({
+        tag: "a",
+        lines: "1..2;4",
+        leveloffset: "+1",
+        "optional-option": "",
+        title: 'say "hi"',
+      }),
+      'tag="a",lines="1..2;4",leveloffset="+1",title="say \\"hi\\"",opts="optional"',
     );
+    assert.equal(includeAttributeList({}), "");
   });
 });
 
@@ -343,6 +330,22 @@ describe("Maven site rendering", () => {
       await writeTextFile(path.join(asciidoc, "common.adoc"), [
         "Common site text.",
       ]);
+      // The same relative path beside the page and at the asciidoc root.
+      await writeTextFile(
+        path.join(asciidoc, "examples", "snippets", "shared.adoc"),
+        ["Page-local snippet text."],
+      );
+      await writeTextFile(path.join(asciidoc, "snippets", "shared.adoc"), [
+        "Root snippet text.",
+      ]);
+      await writeTextFile(path.join(asciidoc, "examples", "tagged.adoc"), [
+        "Untagged line.",
+        "// tag::wanted[]",
+        "== Tagged heading",
+        "",
+        "Tagged text.",
+        "// end::wanted[]",
+      ]);
       await writeTextFile(path.join(asciidoc, "..", "escape.adoc"), [
         "Text beside the asciidoc directory.",
       ]);
@@ -369,6 +372,48 @@ describe("Maven site rendering", () => {
     assert.doesNotMatch(html, /Shared site text\./);
     assert.match(html, /Nested part text\./);
     assert.match(html, /Common site text\./);
+  });
+
+  test("resolves an attribute-built target from the page's directory", async (t) => {
+    const html = await renderSite(
+      t,
+      ["= Run", ":parts: snippets", "", "include::{parts}/shared.adoc[]"],
+      { ...nestedPage, strict: true },
+    );
+    assert.match(html, /Page-local snippet text\./);
+    assert.doesNotMatch(html, /Root snippet text\./);
+  });
+
+  test("leaves literal include text alone and resolves the include after it", async (t) => {
+    const html = await renderSite(
+      t,
+      ["= Run", "", "....", "include::name", "....", "include::sibling.adoc[]"],
+      { ...nestedPage, strict: true },
+    );
+    assert.match(html, /<pre>include::name<\/pre>/);
+    assert.match(html, /Sibling text\./);
+  });
+
+  test("keeps the include attributes' standard meaning", async (t) => {
+    const html = await renderSite(
+      t,
+      ["= Run", "", "include::tagged.adoc[tag=wanted,leveloffset=+1]"],
+      { ...nestedPage, strict: true },
+    );
+    // `leveloffset=+1` turns the included `==` heading into an <h3>.
+    assert.match(html, /<h3 id="fixture-_tagged_heading">Tagged heading<\/h3>/);
+    assert.match(html, /Tagged text\./);
+    assert.doesNotMatch(html, /Untagged line/);
+
+    // Asciidoctor drops a missing optional include, reporting it at INFO
+    // level, which strict renders count like any other diagnostic.
+    const optional = await renderSite(
+      t,
+      ["= Run", "", "include::missing.adoc[opts=optional]", "", "Own text."],
+      nestedPage,
+    );
+    assert.match(optional, /Own text\./);
+    assert.doesNotMatch(optional, /Unresolved directive/);
   });
 
   test("refuses a nested page's include that leaves the asciidoc directory", async (t) => {

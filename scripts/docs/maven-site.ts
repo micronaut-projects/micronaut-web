@@ -271,84 +271,123 @@ export async function readMavenSitePage(
   return source;
 }
 
-/**
- * Anchors a page's own relative `include::` targets at the page's directory,
- * the way Maven's site build resolves them: `examples/run.adoc` including
- * `shared.adoc` means `examples/shared.adoc`. Asciidoctor resolves a page's
- * includes from its base directory, which stays the asciidoc directory so that
- * safe mode keeps every include inside it; writing the page's targets as
- * absolute paths keeps both. Includes inside an included file already resolve
- * from that file's directory. URIs, absolute targets and targets that start
- * with an attribute reference are left as written.
- */
-export function anchorMavenSiteIncludes(
-  source: string,
-  pageDirectory: string,
-): string {
-  return source.replace(
-    /^include::([^[\s][^[]*)\[/gm,
-    (match: string, target: string) =>
-      /^[a-z][a-z0-9+.-]*:/i.test(target) ||
-      target.startsWith("{") ||
-      path.isAbsolute(target)
-        ? match
-        : `include::${path.join(pageDirectory, target)}[`,
-  );
-}
+type IncludeReader = {
+  /** The directory of the file being read; the base directory at the top. */
+  _dir?: unknown;
+  includeStack?: unknown[];
+  pushInclude(
+    data: string[],
+    file: string | null,
+    path: string | null,
+    lineno: number,
+    attributes: Record<string, unknown>,
+  ): unknown;
+};
 
 /**
- * Confines `include::` in site pages to the site's asciidoc directory by real
- * path. Asciidoctor's safe mode only compares paths as written, so a link
- * inside the directory could otherwise reach a file elsewhere. A refused
- * include is reported as unreadable, which a strict render treats as fatal.
+ * Resolves `include::` in one site page the way Maven's site build does, from
+ * the directory of the file that contains the directive, and confines it to
+ * the site's asciidoc directory by real path.
+ *
+ * Asciidoctor calls this after attribute substitution, so `{parts}/x.adoc`
+ * arrives resolved, and only for real directives, so literal text that merely
+ * looks like one is never touched. A page's own includes resolve from the
+ * page's directory: at the top of the page the reader's directory is the base
+ * directory, which stays the asciidoc directory so that safe mode keeps its
+ * jail there. Includes inside an included file resolve from that file's
+ * directory, which the reader tracks.
+ *
+ * A target that resolves inside the directory is handed back to Asciidoctor as
+ * the same include with its verified absolute path, so `lines`, `tag(s)`,
+ * `leveloffset` and the other include attributes keep their standard meaning.
+ * A missing file is handed back too, so Asciidoctor reports it or drops an
+ * optional one. Anything that resolves outside, through `..` or a link, is
+ * refused and reported as unreadable, which a strict render treats as fatal.
  */
-export function registerMavenSiteIncludeGuard(
+export function registerMavenSiteIncludes(
   asciidoctor: typeof import("@asciidoctor/core"),
   registry: Registry,
   realAsciidocDirectory: string,
+  pageDirectory: string,
 ): void {
-  type IncludeDocument = {
-    reader?: { _dir?: unknown };
-    normalizeSystemPath?: (
-      target: string,
-      start: string,
-      jail: null,
-      options: object,
-    ) => string;
-  };
-  const refused = (document: unknown, target: string): boolean => {
-    const doc = document as IncludeDocument;
-    if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-      return false;
-    }
-    const directory =
-      typeof doc.reader?._dir === "string"
-        ? doc.reader._dir
-        : realAsciidocDirectory;
-    const file = doc.normalizeSystemPath
-      ? doc.normalizeSystemPath(target, directory, null, {
-          targetName: "include file",
-        })
-      : path.resolve(directory, target);
-    let realPath: string;
-    try {
-      realPath = realpathSync(file);
-    } catch {
-      // Missing files are left to Asciidoctor, which reports them.
-      return !isInside(realAsciidocDirectory, path.resolve(file));
-    }
-    return !isInside(realAsciidocDirectory, realPath);
-  };
+  // Resolved targets this processor handed back; Asciidoctor reads those.
+  const resolved = new Set<string>();
   registry.includeProcessor(function () {
-    this.handles((document: unknown, target: string) =>
-      refused(document, target),
+    this.handles(
+      (_document: unknown, target: string) =>
+        !/^[a-z][a-z0-9+.-]*:/i.test(target) && !resolved.has(target),
     );
-    this.process((_document: unknown, _reader: unknown, target: string) => {
-      asciidoctor.LoggerManager.getLogger().error(
-        `include file not readable: ${target} is outside the site's asciidoc directory`,
-      );
-    });
+    this.process(
+      (
+        _document: unknown,
+        includeReader: unknown,
+        target: string,
+        attributes: Record<string, unknown>,
+      ) => {
+        const reader = includeReader as IncludeReader;
+        const directory =
+          !reader.includeStack?.length || typeof reader._dir !== "string"
+            ? pageDirectory
+            : reader._dir;
+        const file = path.resolve(directory, target);
+        const refuse = (reason: string): void => {
+          asciidoctor.LoggerManager.getLogger().error(
+            `include file not readable: ${target} ${reason}`,
+          );
+        };
+        if (/[[\]\r\n]/.test(file)) {
+          refuse("names a path that cannot be included");
+          return;
+        }
+        if (!isInside(realAsciidocDirectory, file)) {
+          refuse("is outside the site's asciidoc directory");
+          return;
+        }
+        let realPath: string | undefined;
+        try {
+          realPath = realpathSync(file);
+        } catch {
+          // Missing: Asciidoctor reports it, or drops an optional include.
+        }
+        if (realPath && !isInside(realAsciidocDirectory, realPath)) {
+          refuse("resolves outside the site's asciidoc directory");
+          return;
+        }
+        const include = realPath || file;
+        resolved.add(include);
+        reader.pushInclude(
+          [`include::${include}[${includeAttributeList(attributes)}]`],
+          null,
+          null,
+          1,
+          {},
+        );
+      },
+    );
   } as Parameters<Registry["includeProcessor"]>[0]);
+}
+
+/**
+ * The attribute list of an include directive, written back from the parsed
+ * attributes Asciidoctor hands an include processor: `opts=optional` arrives
+ * as `optional-option`, every other named attribute as itself.
+ */
+export function includeAttributeList(
+  attributes: Record<string, unknown>,
+): string {
+  const options: string[] = [];
+  const named: string[] = [];
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.endsWith("-option")) {
+      options.push(name.slice(0, -"-option".length));
+    } else if (!/^\d+$/.test(name) && name !== "opts" && name !== "options") {
+      named.push(`${name}="${String(value).replaceAll('"', '\\"')}"`);
+    }
+  }
+  return [
+    ...named,
+    ...(options.length ? [`opts="${options.join(",")}"`] : []),
+  ].join(",");
 }
 
 /**
