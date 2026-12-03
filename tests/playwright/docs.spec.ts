@@ -5,6 +5,7 @@ import {
   expectNoForbiddenRuntimeLibraries,
   installClipboardMock,
 } from "./runtime-script-assertions";
+import { collectBrowserFailures } from "./browser-failures";
 
 const docsProjects = [
   {
@@ -794,31 +795,6 @@ test("global build-tool change updates docs snippets in real time", async ({
 
   expect(failures).toEqual([]);
 });
-
-function collectBrowserFailures(page: Page) {
-  const failures: string[] = [];
-  page.on("pageerror", (error) => {
-    failures.push(`page error: ${error.message}`);
-  });
-  page.on("requestfailed", (request) => {
-    if (request.resourceType() === "script") {
-      failures.push(
-        `script request failed: ${request.url()} ${request.failure()?.errorText || ""}`.trim(),
-      );
-    }
-  });
-  page.on("response", (response) => {
-    if (
-      response.request().resourceType() === "script" &&
-      response.status() >= 400
-    ) {
-      failures.push(
-        `script response failed: ${response.url()} ${response.status()}`,
-      );
-    }
-  });
-  return failures;
-}
 
 function docsProjectHrefPattern(slug: string): RegExp {
   if (process.env.MICRONAUT_DEPLOY_SURFACE === "docs") {
