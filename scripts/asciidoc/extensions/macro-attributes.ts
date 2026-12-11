@@ -57,11 +57,21 @@ function cleanMacroAttributeValue(value: string, name: string): string {
 }
 
 // The link text of an inline macro: `macro:target[text]` or `text=...`.
+// Asciidoctor hands the bracket content over as positional attributes keyed
+// "1", "2", ..., split on commas, so the text is those values joined back.
 export function macroText(attrs: MacroAttributes): string {
-  const positional = Array.isArray(attrs.$positional)
-    ? String(attrs.$positional[0] ?? "")
-    : "";
-  return macroAttribute(attrs, "text") || positional;
+  return macroAttribute(attrs, "text") || positionalText(attrs);
+}
+
+function positionalText(attrs: MacroAttributes): string {
+  if (Array.isArray(attrs.$positional)) {
+    return String(attrs.$positional[0] ?? "");
+  }
+  return Object.keys(attrs)
+    .filter((key) => /^[1-9]\d*$/.test(key))
+    .sort((left, right) => Number(left) - Number(right))
+    .map((key) => String(attrs[key]).trim())
+    .join(", ");
 }
 
 export function record(value: unknown): Record<string, unknown> {

@@ -344,7 +344,7 @@ export async function writeGuideFixture(
     "callout::fixture[arg0=World]",
     "NOTE: Fixture admonition label should render as text.",
     "",
-    "guideLink:another-guide[Another Guide]",
+    "guideLink:another-guide[Another Guide, with a comma]",
     "https://guides.micronaut.io/latest/legacy-guide.html[Legacy Guide]",
     "https://micronaut-projects.github.io/micronaut-guides-v2/micronaut-jpa-hibernate-gradle-java/[JPA Guide]",
     "https://micronaut-projects.github.io/micronaut-docs-v2/latest/guide/#dataAccess[Configurations for Data Access]",

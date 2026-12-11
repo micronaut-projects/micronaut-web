@@ -148,7 +148,7 @@ describe("render-guides", () => {
     // Links are rewritten to the published sites.
     assert.match(
       html,
-      /href="https:\/\/guides\.micronaut\.io\/another-guide\/"/,
+      /<a href="https:\/\/guides\.micronaut\.io\/another-guide\/">Another Guide, with a comma<\/a>/,
     );
     assert.match(
       html,

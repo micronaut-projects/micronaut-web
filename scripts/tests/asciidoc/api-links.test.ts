@@ -156,6 +156,14 @@ describe("apiLink", () => {
       }).label,
       "@Bean annotation",
     );
+    // The shape Asciidoctor passes for `ann:Target[Bean, the annotation]`.
+    assert.equal(
+      apiLink(context, "ann", "context.annotation.Bean", {
+        1: "Bean",
+        2: "the annotation",
+      }).label,
+      "@Bean, the annotation",
+    );
   });
 
   test("honours document attributes that relocate external javadocs", () => {
