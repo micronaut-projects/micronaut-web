@@ -49,7 +49,7 @@ If you rely on the header behind an Application Load Balancer, set `aws.lambda.a
 
 ## Micronaut Framework 4
 
-The advisory also affects Micronaut AWS 4.11.0 and earlier. If you are using Micronaut Framework 4, update to [Micronaut AWS 4.11.1](https://github.com/micronaut-projects/micronaut-aws/releases/tag/v4.11.1), which includes the fix.
+The advisory also affects Micronaut AWS 4.11.0 and earlier. If you are using Micronaut Framework 4, update to [Micronaut Framework 4.10.28](/2026/12/21/micronaut-framework-4-10-28/), which includes the fix in [Micronaut AWS 4.11.1](https://github.com/micronaut-projects/micronaut-aws/releases/tag/v4.11.1).
 
 If you haven't yet updated to [Micronaut Framework 5](/2026/05/20/micronaut-framework-5-0-0-released/), this is an excellent opportunity to do so!
 
