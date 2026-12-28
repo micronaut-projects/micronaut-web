@@ -197,54 +197,44 @@ function sortGuides(items: GeneratedGuide[], mode: SortMode) {
     <h1 class="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">
       {activeTag ? `Micronaut Guides: ${activeTag}` : "Micronaut Guides"}
     </h1>
-    {
-      /* This is the catalog filter, not a second site search: it narrows the
-         guides below as you type, while the header dialog searches the docs. */
-    }
-    <div
-      class="mt-6 grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center"
-    >
+    {/* This is the catalog filter, not a second site search: it narrows the
+         guides below as you type, while the header dialog searches the docs. */}
+    <div class="mt-6 grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
       <GuideVariantPreferencePicker client:load />
-      {
-        pythonGuideCount > 0 && (
-          <a
-            href={withBasePath(`${rootPath}?language=python`)}
-            data-guides-language-filter="python"
-            aria-pressed="false"
-            class:list={[
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "no-underline aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground",
-            ]}
-          >
-            Python only
-            <span class="text-xs tabular-nums opacity-70">
-              {pythonGuideCount}
-            </span>
-          </a>
-        )
-      }
+      {pythonGuideCount > 0 && (
+        <a
+          href={withBasePath(`${rootPath}?language=python`)}
+          data-guides-language-filter="python"
+          aria-pressed="false"
+          class:list={[
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "no-underline aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground",
+          ]}
+        >
+          Python only
+          <span class="text-xs tabular-nums opacity-70">
+            {pythonGuideCount}
+          </span>
+        </a>
+      )}
       <form
         method="get"
         class="flex w-full min-w-0 gap-2 lg:col-start-2 lg:row-start-1 lg:max-w-[32rem] lg:justify-self-end"
         role="search"
       >
-        {
-          selectedCategory && (
-            <input type="hidden" name="category" value={selectedCategory} />
-          )
-        }
+        {selectedCategory && (
+          <input type="hidden" name="category" value={selectedCategory} />
+        )}
         {selectedTag && <input type="hidden" name="tag" value={selectedTag} />}
-        {
-          selectedLanguage && (
-            <input type="hidden" name="language" value={selectedLanguage} />
-          )
-        }
-        {
-          sortMode !== "latest" && (
-            <input type="hidden" name="sort" value={sortMode} />
-          )
-        }
-        <label class="sr-only" for="guides-search">Filter guides</label>
+        {selectedLanguage && (
+          <input type="hidden" name="language" value={selectedLanguage} />
+        )}
+        {sortMode !== "latest" && (
+          <input type="hidden" name="sort" value={sortMode} />
+        )}
+        <label class="sr-only" for="guides-search">
+          Filter guides
+        </label>
         <div class="relative min-w-0 flex-1">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -260,79 +250,78 @@ function sortGuides(items: GeneratedGuide[], mode: SortMode) {
             className="h-11 pl-9"
           />
         </div>
-        <Button type="submit" variant="outline" className="h-11">Filter</Button>
+        <Button type="submit" variant="outline" className="h-11">
+          Filter
+        </Button>
       </form>
     </div>
   </header>
 
-  {
-    !activeTag && recentGuides.length > 0 && (
-      <section class="grid gap-4" data-guides-latest-section>
-        <h2 class="text-2xl font-semibold tracking-tight">Latest Guides</h2>
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {recentGuides.map((guide) => (
-            <LatestGuideCard guide={guide} root={root} />
-          ))}
-        </div>
-      </section>
-    )
-  }
+  {!activeTag && recentGuides.length > 0 && (
+    <section class="grid gap-4" data-guides-latest-section>
+      <h2 class="text-2xl font-semibold tracking-tight">Latest Guides</h2>
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {recentGuides.map((guide) => (
+          <LatestGuideCard guide={guide} root={root} />
+        ))}
+      </div>
+    </section>
+  )}
 
   <section class="grid gap-4" data-guides-search-results hidden>
     <div class="flex items-baseline gap-3">
       <h2 class="text-2xl font-semibold tracking-tight">Search Results</h2>
       <span
         class="text-sm text-muted-foreground tabular-nums"
-        data-guides-search-count></span>
+        data-guides-search-count
+      ></span>
     </div>
     <div class="divide-y divide-border" data-guides-search-list></div>
   </section>
 
-  {
-    !hasFilters && (
-      <section class="grid gap-10" data-guides-directory>
+  {!hasFilters && (
+    <section class="grid gap-10" data-guides-directory>
+      <div class="grid gap-5">
+        <h2 class="text-2xl font-semibold tracking-tight">Learning Path</h2>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {rankedCategoryGroups.map(([category, categoryGuides], index) => (
+            <a
+              href={categoryHref(category)}
+              class="group flex items-center gap-4 rounded-lg border px-4 py-3.5 no-underline transition-colors hover:border-brand/50 hover:bg-accent"
+            >
+              <span class="text-sm font-semibold text-muted-foreground/60 tabular-nums transition-colors group-hover:text-brand">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate font-medium">{category}</span>
+                <span class="block text-xs text-muted-foreground">
+                  {guideCount(categoryGuides.length)}
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+      {otherCategoryGroups.length > 0 && (
         <div class="grid gap-5">
-          <h2 class="text-2xl font-semibold tracking-tight">Learning Path</h2>
+          <h2 class="text-2xl font-semibold tracking-tight">All Topics</h2>
           <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {rankedCategoryGroups.map(([category, categoryGuides], index) => (
+            {otherCategoryGroups.map(([category, categoryGuides]) => (
               <a
                 href={categoryHref(category)}
-                class="group flex items-center gap-4 rounded-lg border px-4 py-3.5 no-underline transition-colors hover:border-brand/50 hover:bg-accent"
+                class="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 no-underline transition-colors hover:border-brand/50 hover:bg-accent"
               >
-                <span class="text-sm font-semibold text-muted-foreground/60 tabular-nums transition-colors group-hover:text-brand">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span class="min-w-0">
-                  <span class="block truncate font-medium">{category}</span>
-                  <span class="block text-xs text-muted-foreground">
-                    {guideCount(categoryGuides.length)}
-                  </span>
+                <span class="min-w-0 truncate font-medium">{category}</span>
+                <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  {categoryGuides.length}
                 </span>
               </a>
             ))}
           </div>
         </div>
-        {otherCategoryGroups.length > 0 && (
-          <div class="grid gap-5">
-            <h2 class="text-2xl font-semibold tracking-tight">All Topics</h2>
-            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {otherCategoryGroups.map(([category, categoryGuides]) => (
-                <a
-                  href={categoryHref(category)}
-                  class="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 no-underline transition-colors hover:border-brand/50 hover:bg-accent"
-                >
-                  <span class="min-w-0 truncate font-medium">{category}</span>
-                  <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
-                    {categoryGuides.length}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-    )
-  }
+      )}
+    </section>
+  )}
 
   <div
     class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start"
@@ -343,29 +332,25 @@ function sortGuides(items: GeneratedGuide[], mode: SortMode) {
       class="sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 lg:block"
       aria-label="Guide categories"
     >
-      <p
-        class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-      >
+      <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         Categories
       </p>
       <ul class="mt-3 grid gap-0.5 text-sm">
-        {
-          orderedCategoryGroups.map(([category, categoryGuides]) => (
-            <li>
-              <a
-                href={categoryHref(category)}
-                class="flex items-baseline justify-between gap-2 rounded-md px-2 py-1 text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-foreground"
-                data-guide-category-jump-link
-                data-category={categorySlug(category)}
-              >
-                <span>{category}</span>
-                <span class="text-xs text-muted-foreground/70 tabular-nums">
-                  {categoryGuides.length}
-                </span>
-              </a>
-            </li>
-          ))
-        }
+        {orderedCategoryGroups.map(([category, categoryGuides]) => (
+          <li>
+            <a
+              href={categoryHref(category)}
+              class="flex items-baseline justify-between gap-2 rounded-md px-2 py-1 text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+              data-guide-category-jump-link
+              data-category={categorySlug(category)}
+            >
+              <span>{category}</span>
+              <span class="text-xs text-muted-foreground/70 tabular-nums">
+                {categoryGuides.length}
+              </span>
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
     <div class="grid min-w-0 gap-6">
@@ -383,80 +368,74 @@ function sortGuides(items: GeneratedGuide[], mode: SortMode) {
         <summary class="cursor-pointer text-sm font-medium">Categories</summary>
         <nav aria-label="Guide categories">
           <ul class="mt-3 grid gap-0.5 text-sm">
-            {
-              orderedCategoryGroups.map(([category, categoryGuides]) => (
-                <li>
-                  <a
-                    href={categoryHref(category)}
-                    class="flex items-baseline justify-between gap-2 rounded-md px-2 py-1 text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-foreground"
-                    data-guide-category-jump-link
-                    data-category={categorySlug(category)}
-                  >
-                    <span>{category}</span>
-                    <span class="text-xs text-muted-foreground/70 tabular-nums">
-                      {categoryGuides.length}
-                    </span>
-                  </a>
-                </li>
-              ))
-            }
+            {orderedCategoryGroups.map(([category, categoryGuides]) => (
+              <li>
+                <a
+                  href={categoryHref(category)}
+                  class="flex items-baseline justify-between gap-2 rounded-md px-2 py-1 text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+                  data-guide-category-jump-link
+                  data-category={categorySlug(category)}
+                >
+                  <span>{category}</span>
+                  <span class="text-xs text-muted-foreground/70 tabular-nums">
+                    {categoryGuides.length}
+                  </span>
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
       </details>
       <section id="guides-list" class="grid gap-9">
-        {
-          orderedCategoryGroups.map(([category, categoryGuides]) => (
-            <section
-              class="scroll-mt-24"
-              id={`category-${categorySlug(category)}`}
-              data-guide-category-group
-            >
-              {/* The id the legacy guides index used for this section, kept so
+        {orderedCategoryGroups.map(([category, categoryGuides]) => (
+          <section
+            class="scroll-mt-24"
+            id={`category-${categorySlug(category)}`}
+            data-guide-category-group
+          >
+            {/* The id the legacy guides index used for this section, kept so
               old deep links still land on it. */}
-              {legacyCategoryAnchor(category) && (
-                <span
-                  id={legacyCategoryAnchor(category)}
-                  class="block scroll-mt-24"
-                  aria-hidden="true"
-                />
-              )}
-              <div class="flex items-baseline gap-2 border-b pb-3">
-                <h2 class="text-xl font-semibold tracking-tight">{category}</h2>
-                <span class="text-sm text-muted-foreground tabular-nums">
-                  {categoryGuides.length}
-                </span>
-              </div>
-              <div class="divide-y divide-border" data-guide-card-grid>
-                {categoryGuides.map((guide) => (
-                  <div
-                    data-guide-card
-                    data-title={guide.title}
-                    data-search={[
-                      guide.slug,
-                      guide.title,
-                      guide.intro,
-                      guide.authors.join(" "),
-                      guide.categories.join(" "),
-                      guide.tags.join(" "),
-                      guide.categories.map(categorySlug).join(" "),
-                      guide.tags.map(categorySlug).join(" "),
-                    ]
-                      .join(" ")
-                      .toLowerCase()}
-                    data-categories={guide.categories
-                      .map(categorySlug)
-                      .join("|")}
-                    data-tags={guide.tags.map(categorySlug).join("|")}
-                    data-languages={guideLanguages(guide).join("|")}
-                    data-date={guide.publicationDate}
-                  >
-                    <GuideListRow guide={guide} root={root} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))
-        }
+            {legacyCategoryAnchor(category) && (
+              <span
+                id={legacyCategoryAnchor(category)}
+                class="block scroll-mt-24"
+                aria-hidden="true"
+              />
+            )}
+            <div class="flex items-baseline gap-2 border-b pb-3">
+              <h2 class="text-xl font-semibold tracking-tight">{category}</h2>
+              <span class="text-sm text-muted-foreground tabular-nums">
+                {categoryGuides.length}
+              </span>
+            </div>
+            <div class="divide-y divide-border" data-guide-card-grid>
+              {categoryGuides.map((guide) => (
+                <div
+                  data-guide-card
+                  data-title={guide.title}
+                  data-search={[
+                    guide.slug,
+                    guide.title,
+                    guide.intro,
+                    guide.authors.join(" "),
+                    guide.categories.join(" "),
+                    guide.tags.join(" "),
+                    guide.categories.map(categorySlug).join(" "),
+                    guide.tags.map(categorySlug).join(" "),
+                  ]
+                    .join(" ")
+                    .toLowerCase()}
+                  data-categories={guide.categories.map(categorySlug).join("|")}
+                  data-tags={guide.tags.map(categorySlug).join("|")}
+                  data-languages={guideLanguages(guide).join("|")}
+                  data-date={guide.publicationDate}
+                >
+                  <GuideListRow guide={guide} root={root} />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </section>
     </div>
   </div>
@@ -465,10 +444,10 @@ function sortGuides(items: GeneratedGuide[], mode: SortMode) {
     <Card>
       <CardHeader>
         <CardTitle>No guides found</CardTitle>
-        <CardDescription
-          >Nothing matches this filter. Try a different term, or browse the
-          catalog by category.</CardDescription
-        >
+        <CardDescription>
+          Nothing matches this filter. Try a different term, or browse the
+          catalog by category.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <a

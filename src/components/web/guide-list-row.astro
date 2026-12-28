@@ -50,50 +50,46 @@ const variants =
         {guide.title}
       </a>
     </h3>
-    <p class="mt-1 line-clamp-2 text-sm text-muted-foreground">
-      {guide.intro}
-    </p>
+    <p class="mt-1 line-clamp-2 text-sm text-muted-foreground">{guide.intro}</p>
   </div>
   <div class="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-    {
-      variants.length > 0 ? (
-        <ButtonGroup
-          aria-label={`Read ${guide.title} variants`}
-          className="shrink-0"
-        >
-          {/* Same Astro/Radix constraint as latest-guide-card.astro: apply the
+    {variants.length > 0 ? (
+      <ButtonGroup
+        aria-label={`Read ${guide.title} variants`}
+        className="shrink-0"
+      >
+        {/* Same Astro/Radix constraint as latest-guide-card.astro: apply the
               button variants directly instead of `Button asChild`. */}
-          <a
-            href={href}
-            data-guide-link
-            aria-label={`Read ${guide.title}`}
-            data-slot="button"
-            class:list={[
-              buttonVariants({ size: "sm", variant: "outline" }),
-              "rounded-r-none",
-            ]}
-          >
-            Read
-          </a>
-          <GuideVariantMenu
-            client:visible
-            title={guide.title}
-            variants={variants}
-          />
-        </ButtonGroup>
-      ) : (
         <a
           href={href}
+          data-guide-link
           aria-label={`Read ${guide.title}`}
           data-slot="button"
           class:list={[
             buttonVariants({ size: "sm", variant: "outline" }),
-            "shrink-0",
+            "rounded-r-none",
           ]}
         >
           Read
         </a>
-      )
-    }
+        <GuideVariantMenu
+          client:visible
+          title={guide.title}
+          variants={variants}
+        />
+      </ButtonGroup>
+    ) : (
+      <a
+        href={href}
+        aria-label={`Read ${guide.title}`}
+        data-slot="button"
+        class:list={[
+          buttonVariants({ size: "sm", variant: "outline" }),
+          "shrink-0",
+        ]}
+      >
+        Read
+      </a>
+    )}
   </div>
 </article>

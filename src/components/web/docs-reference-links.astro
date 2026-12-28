@@ -19,83 +19,81 @@ const icons: Record<string, typeof Code2> = {
 };
 ---
 
-{
-  stacked ? (
-    <section class="mt-auto flex shrink-0 flex-col gap-1.5 text-[0.82rem]">
-      <h2
-        data-docs-project-version={version ? "" : undefined}
-        class="flex items-center justify-between gap-2 font-medium"
-      >
-        <span class="truncate">{project}</span>{" "}
-        {version && (
-          <Badge variant="secondary" className="font-mono text-[0.7rem]">
-            v{version}
-          </Badge>
-        )}
-      </h2>
-      <Separator className="opacity-70" />
-      <nav aria-label="Reference documentation" class="grid gap-0.5">
-        {links.map((reference) => {
-          const Icon = icons[reference.label] || Code2;
-          return (
-            <a
-              href={reference.href}
-              target={reference.external ? "_blank" : undefined}
-              rel={reference.external ? "noreferrer" : undefined}
-              class="group/reference flex items-center gap-2 rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground"
-            >
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">{reference.label}</span>
-              {reference.external && (
-                <ArrowUpRight
-                  className="size-3.5 shrink-0 opacity-50 transition group-hover/reference:translate-x-0.5 group-hover/reference:-translate-y-0.5 group-hover/reference:opacity-100"
-                  aria-hidden="true"
-                />
-              )}
-              {reference.external && (
-                <span class="sr-only">(opens in a new tab)</span>
-              )}
-            </a>
-          );
-        })}
-      </nav>
-    </section>
-  ) : (
-    <div class="flex flex-wrap items-center gap-2 sm:group-data-[stuck=true]/references:fixed sm:group-data-[stuck=true]/references:right-4 sm:group-data-[stuck=true]/references:bottom-4 sm:group-data-[stuck=true]/references:z-30">
+{stacked ? (
+  <section class="mt-auto flex shrink-0 flex-col gap-1.5 text-[0.82rem]">
+    <h2
+      data-docs-project-version={version ? "" : undefined}
+      class="flex items-center justify-between gap-2 font-medium"
+    >
+      <span class="truncate">{project}</span>{" "}
       {version && (
-        <span
-          data-docs-project-version
-          class="mr-auto inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium transition-shadow duration-300 ease-out group-data-[stuck=true]/references:shadow-md sm:group-data-[stuck=true]/references:mr-0"
-        >
-          {project}{" "}
-          <span class="font-mono text-muted-foreground">v{version}</span>
-        </span>
+        <Badge variant="secondary" className="font-mono text-[0.7rem]">
+          v{version}
+        </Badge>
       )}
-      <nav
-        aria-label="Reference documentation"
-        class="flex flex-wrap gap-2 sm:justify-end"
+    </h2>
+    <Separator className="opacity-70" />
+    <nav aria-label="Reference documentation" class="grid gap-0.5">
+      {links.map((reference) => {
+        const Icon = icons[reference.label] || Code2;
+        return (
+          <a
+            href={reference.href}
+            target={reference.external ? "_blank" : undefined}
+            rel={reference.external ? "noreferrer" : undefined}
+            class="group/reference flex items-center gap-2 rounded-md px-2 py-1.5 leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-accent-foreground"
+          >
+            <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span class="min-w-0 flex-1 truncate">{reference.label}</span>
+            {reference.external && (
+              <ArrowUpRight
+                className="size-3.5 shrink-0 opacity-50 transition group-hover/reference:translate-x-0.5 group-hover/reference:-translate-y-0.5 group-hover/reference:opacity-100"
+                aria-hidden="true"
+              />
+            )}
+            {reference.external && (
+              <span class="sr-only">(opens in a new tab)</span>
+            )}
+          </a>
+        );
+      })}
+    </nav>
+  </section>
+) : (
+  <div class="flex flex-wrap items-center gap-2 sm:group-data-[stuck=true]/references:fixed sm:group-data-[stuck=true]/references:right-4 sm:group-data-[stuck=true]/references:bottom-4 sm:group-data-[stuck=true]/references:z-30">
+    {version && (
+      <span
+        data-docs-project-version
+        class="mr-auto inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium transition-shadow duration-300 ease-out group-data-[stuck=true]/references:shadow-md sm:group-data-[stuck=true]/references:mr-0"
       >
-        {links.map((reference) => {
-          const Icon = icons[reference.label] || Code2;
-          return (
-            <a
-              href={reference.href}
-              target={reference.external ? "_blank" : undefined}
-              rel={reference.external ? "noreferrer" : undefined}
-              class:list={[
-                buttonVariants({ size: "sm", variant: "outline" }),
-                "transition-shadow duration-300 ease-out group-data-[stuck=true]/references:shadow-md",
-              ]}
-            >
-              <Icon aria-hidden="true" />
-              {reference.label}
-              {reference.external && (
-                <ArrowUpRight className="opacity-50" aria-hidden="true" />
-              )}
-            </a>
-          );
-        })}
-      </nav>
-    </div>
-  )
-}
+        {project}{" "}
+        <span class="font-mono text-muted-foreground">v{version}</span>
+      </span>
+    )}
+    <nav
+      aria-label="Reference documentation"
+      class="flex flex-wrap gap-2 sm:justify-end"
+    >
+      {links.map((reference) => {
+        const Icon = icons[reference.label] || Code2;
+        return (
+          <a
+            href={reference.href}
+            target={reference.external ? "_blank" : undefined}
+            rel={reference.external ? "noreferrer" : undefined}
+            class:list={[
+              buttonVariants({ size: "sm", variant: "outline" }),
+              "transition-shadow duration-300 ease-out group-data-[stuck=true]/references:shadow-md",
+            ]}
+          >
+            <Icon aria-hidden="true" />
+            {reference.label}
+            {reference.external && (
+              <ArrowUpRight className="opacity-50" aria-hidden="true" />
+            )}
+          </a>
+        );
+      })}
+    </nav>
+  </div>
+)}
