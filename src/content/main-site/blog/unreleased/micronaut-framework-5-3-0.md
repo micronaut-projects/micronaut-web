@@ -40,7 +40,7 @@ Python projects can use `pyronaut dev` and `pyronaut test -t`. Development mode 
 
 ### HTTP server
 
-The Netty HTTP server can now serve [HTTP/3 on the HTTPS port](https://docs.micronaut.io/5.3.x/http/#http-http3Server), next to HTTP/1.1 and HTTP/2, with a single setting. Responses over HTTP/1.1 and HTTP/2 then carry an `Alt-Svc` header so that clients can discover HTTP/3:
+The Netty HTTP server can now serve [HTTP/3 on the HTTPS port](https://docs.micronaut.io/5.3.x/http/#http-http3Server), next to HTTP/1.1 and HTTP/2, without configuring listeners. Add the `io.micronaut:micronaut-http-netty-http3` dependency and enable the setting below. Responses over HTTP/1.1 and HTTP/2 then carry an `Alt-Svc` header so that clients can discover HTTP/3.
 
 ```yaml
 micronaut:
@@ -106,7 +106,7 @@ Micronaut Core updates Jackson to `3.3.1`, Kotlin to `2.4.21`, Groovy to `5.1.4`
 Some defaults are stricter in Micronaut Framework 5.3. Review the [breaking changes](https://docs.micronaut.io/5.3.x/core/#core-breaks) before you upgrade, in particular these:
 
 - **Forwarded headers are opt-in.** [Host resolution](https://docs.micronaut.io/5.3.x/http/#http-hostResolution) now ignores `Forwarded` and `X-Forwarded-*` headers by default, which can change the host in generated URLs and HTTP-to-HTTPS redirects behind a reverse proxy. If a trusted proxy overwrites or removes these headers on incoming requests, set `micronaut.server.host-resolution.allow-forwarded` or `micronaut.server.host-resolution.allow-xforwarded` to `true`, depending on which family it uses.
-- **Requests from other origins are rejected on sensitive routes.** A request whose `Origin` is not allowed by name gets `403 Forbidden` on management endpoints and on servers bound to a loopback address. This includes a front-end development server on another local port. List the origin in a CORS configuration, or see [Requests from Other Origins](https://docs.micronaut.io/5.3.x/http/#http-corsOriginCheck) for the `micronaut.server.cors.origin-check` setting.
+- **Requests from other origins are rejected on sensitive routes.** A request whose `Origin` is not allowed by name gets `403 Forbidden` on management endpoints and on servers bound to a loopback address. This includes a front-end development server on another local port. Endpoints from modules compiled against an earlier Micronaut version are only checked once those modules are released for Micronaut Framework 5.3. List the origin in a CORS configuration, or see [Requests from Other Origins](https://docs.micronaut.io/5.3.x/http/#http-corsOriginCheck) for the `micronaut.server.cors.origin-check` setting.
 - **Loopback listeners check the `Host` header.** A server bound to `localhost` or `127.0.0.1` answers requests for other host names with `421 Misdirected Request`. List additional names in [`micronaut.server.allowed-hosts-on-loopback`](https://docs.micronaut.io/5.3.x/http/#http-loopbackHostCheck).
 - **Upload limits apply to streamed uploads.** `micronaut.server.multipart.max-file-size`, 1MB by default, now also limits `StreamingFileUpload` and other streamed parts.
 - **Path variables keep a plus sign.** `/items/a+b` now gives `a+b` instead of `a b`. Set `micronaut.router.path-variable-plus-as-space` to `true` to keep the previous decoding.
