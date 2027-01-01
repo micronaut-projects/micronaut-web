@@ -125,7 +125,7 @@ describe("ordinary listing blocks", () => {
     const lines = highlightedLineHtml(html);
     const commentStyle = /<span style="([^"]+)">/.exec(lines[0])?.[1];
 
-    assert.match(commentStyle || "", /#6E7781/);
+    assert.match(commentStyle || "", /#59636E/);
     assert.deepEqual(lines.slice(1), [
       `<span class="line"><span style="${commentStyle}">! bang comment</span></span>`,
       `<span class="line"><span style="${commentStyle}">!bang.looking.like=key</span></span>`,

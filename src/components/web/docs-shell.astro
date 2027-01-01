@@ -52,8 +52,7 @@ const sectionMenuHidden =
       <div
         data-slot="sidebar-gap"
         class="relative w-[248px] bg-transparent transition-[width] duration-200 ease-linear group-data-[collapsible=icon]:w-14"
-      >
-      </div>
+      ></div>
       <div
         data-slot="sidebar-container"
         class="fixed inset-y-0 bottom-auto left-0 top-14 z-10 hidden h-[calc(100svh-3.5rem)] w-[248px] transition-[left,right,width] duration-200 ease-linear md:flex group-data-[collapsible=icon]:w-14 group-data-[side=left]:border-r group-data-[side=right]:border-l"
@@ -86,15 +85,11 @@ const sectionMenuHidden =
       data-slot="sidebar-inset"
       class="relative flex w-full min-w-0 flex-1 flex-col bg-background"
     >
-      <div
-        class="sticky top-14 z-30 flex h-11 items-center border-b bg-background/95 px-4 backdrop-blur md:hidden"
-      >
-        {
-          /* Labelled: this sits directly under the site's own hamburger, and
+      <div class="sticky top-14 z-30 flex h-11 items-center border-b bg-background/95 px-4 backdrop-blur md:hidden">
+        {/* Labelled: this sits directly under the site's own hamburger, and
             two bare icons gave no clue which one opened the docs navigation.
             "Docs", because the drawer holds the whole docs catalog, not just
-            this page's chapters. */
-        }
+            this page's chapters. */}
         <button
           type="button"
           class="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -114,8 +109,10 @@ const sectionMenuHidden =
             <button
               type="button"
               data-docs-mobile-nav-close
-              aria-label="Close docs navigation">×</button
+              aria-label="Close docs navigation"
             >
+              ×
+            </button>
           </div>
           <div class="docs-sidebar-mobile-sheet-body">
             <DocsSidebarContent

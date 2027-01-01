@@ -1,6 +1,6 @@
-const DEFAULT_PROPERTIES_TEXT_STYLE = "color:#1F2328;--shiki-dark:#E6EDF3";
+const DEFAULT_PROPERTIES_TEXT_STYLE = "color:#1F2328;--shiki-dark:#F0F6FC";
 const DEFAULT_PROPERTIES_KEY_STYLE = "color:#CF222E;--shiki-dark:#FF7B72";
-const DEFAULT_PROPERTIES_COMMENT_STYLE = "color:#6E7781;--shiki-dark:#8B949E";
+const DEFAULT_PROPERTIES_COMMENT_STYLE = "color:#59636E;--shiki-dark:#9198A1";
 
 export function normalizePropertiesAssignmentHighlighting(
   highlightedHtml: string,

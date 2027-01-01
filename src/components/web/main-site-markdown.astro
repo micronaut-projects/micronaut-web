@@ -10,12 +10,10 @@ type Props = {
 const { html = "", variantClass } = Astro.props;
 ---
 
-{
-  html && (
-    <div
-      class:list={["main-site-markdown", variantClass]}
-      data-generated-docs
-      set:html={html}
-    />
-  )
-}
+{html && (
+  <div
+    class:list={["main-site-markdown", variantClass]}
+    data-generated-docs
+    set:html={html}
+  />
+)}
