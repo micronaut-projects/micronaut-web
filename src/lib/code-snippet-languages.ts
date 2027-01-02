@@ -39,6 +39,7 @@ const languageLabels: Record<string, string> = {
   scala: "Scala",
   text: "Text",
   toml: "TOML",
+  typescript: "TypeScript",
   xml: "XML",
   yaml: "YAML",
 };
