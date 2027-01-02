@@ -113,6 +113,9 @@ export function readSavedGuideVariantPreference():
 
 function readStoredGuideVariantPreference():
   GuideVariantPreference | undefined {
+  if (unstoredPreference) {
+    return unstoredPreference;
+  }
   try {
     const serialized = localStorage.getItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
@@ -127,6 +130,19 @@ function readStoredGuideVariantPreference():
     // Unavailable storage leaves the shared cookies to decide.
   }
   return undefined;
+}
+
+let savedSincePageLoad = false;
+// The latest choice while storage rejects it, so this page still follows it.
+let unstoredPreference: GuideVariantPreference | undefined;
+
+/**
+ * Whether a guide preference was already saved on this page, by any control.
+ * A picker that hydrates late checks this, so a shared link's query never
+ * replaces a choice the reader made while the picker was loading.
+ */
+export function guideVariantPreferenceSavedSincePageLoad(): boolean {
+  return savedSincePageLoad;
 }
 
 /**
@@ -144,13 +160,16 @@ export function saveGuideVariantPreference(
   preference: GuideVariantPreference,
   { notify = true }: { notify?: boolean } = {},
 ) {
+  savedSincePageLoad = true;
   try {
     localStorage.setItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
       JSON.stringify(preference),
     );
+    unstoredPreference = undefined;
   } catch {
-    // The change event still updates the current page without storage.
+    // The current page still follows the choice without storage.
+    unstoredPreference = preference;
   }
   const language = isProgrammingLanguage(preference.language)
     ? preference.language

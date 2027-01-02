@@ -728,6 +728,60 @@ test("a variant link keeps its language over a shared link's lang query", async 
   expect(failures).toEqual([]);
 });
 
+test("a variant link clicked before the guide picker hydrates keeps its language", async ({
+  page,
+}) => {
+  const failures = collectBrowserFailures(page);
+  const sharedLink = appPath(
+    "/guides/creating-your-first-micronaut-app-gradle-java/?lang=java&ref=share",
+  );
+
+  // Hold back the picker's own module, so it is still unhydrated at the click.
+  const html = await (await page.request.get(sharedLink)).text();
+  const pickerModule = html.match(
+    /component-url="([^"]+)"[^>]*component-export="GuideVariantPreferencePicker"/,
+  )?.[1];
+  expect(pickerModule).toBeTruthy();
+  const hydrate = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === pickerModule,
+    async (route) => {
+      await hydrate.promise;
+      await route.continue();
+    },
+  );
+
+  await page.goto(sharedLink);
+  // Stay on the page after the site's own click handling, as a reader does
+  // while the variant's page is still loading.
+  await page.evaluate(() =>
+    window.addEventListener("click", (event) => event.preventDefault()),
+  );
+  await page
+    .locator(
+      "a[data-guide-variant-language='kotlin'][data-guide-variant-build-tool='gradle']:visible",
+    )
+    .first()
+    .click();
+  const saved = await savedCodePreferences(page);
+  const picker = page.locator(
+    'astro-island[component-export="GuideVariantPreferencePicker"]',
+  );
+  // The click really came first.
+  await expect(picker).toHaveAttribute("ssr");
+
+  hydrate.resolve();
+  await expect(picker).not.toHaveAttribute("ssr");
+  await expect(picker.getByRole("button", { name: "Kotlin" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The shared link's ?lang=java did not replace the reader's choice.
+  expect(await savedCodePreferences(page)).toEqual(saved);
+
+  expect(failures).toEqual([]);
+});
+
 test("Back after a variant link returns to the shared link's query", async ({
   page,
 }) => {
