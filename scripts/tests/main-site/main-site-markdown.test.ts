@@ -236,6 +236,22 @@ ${azureConnectionStringProperty}=${azureConnectionStringValue}</code></pre>
   );
 });
 
+test("main-site Markdown snippets keep the fence language of Astro's highlighted blocks", async (): Promise<void> => {
+  const { renderMainSiteCodeSnippets } = await modules;
+  const astroBlock = (language: string, line: string): string =>
+    `<pre class="astro-code github-dark" tabindex="0" data-language="${language}"><code><span class="line"><span>${line}</span></span></code></pre>`;
+
+  const scala = await renderMainSiteCodeSnippets(
+    astroBlock("scala", "case class Person(id: Long, name: String)"),
+  );
+  assert.match(scala, /role="tab"[^>]*data-lang="scala"/);
+
+  const unnamed = await renderMainSiteCodeSnippets(
+    astroBlock("plaintext", "public class Application {}"),
+  );
+  assert.match(unnamed, /role="tab"[^>]*data-lang="java"/);
+});
+
 test("main-site Markdown snippets infer language when the fence has no language", async (): Promise<void> => {
   const { renderMainSiteCodeSnippets } = await modules;
   const html = await renderMainSiteCodeSnippets(`

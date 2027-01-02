@@ -170,8 +170,10 @@ function renderTemplate(source: string, replacements: Record<string, string>) {
 function codeLanguage(attributes: string) {
   const match =
     attributes.match(/\blanguage-([A-Za-z0-9_+-]+)/) ??
-    attributes.match(/\bdata-lang="([^"]+)"/);
-  return match?.[1] ?? "";
+    attributes.match(/\bdata-lang(?:uage)?="([^"]+)"/);
+  const language = match?.[1] ?? "";
+  // Astro marks a fence that names no language as plaintext.
+  return language === "plaintext" ? "" : language;
 }
 
 function stripHtml(value: string) {
