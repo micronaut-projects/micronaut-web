@@ -168,12 +168,15 @@ function renderTemplate(source: string, replacements: Record<string, string>) {
 }
 
 function codeLanguage(attributes: string) {
-  const match =
+  const explicit =
     attributes.match(/\blanguage-([A-Za-z0-9_+-]+)/) ??
-    attributes.match(/\bdata-lang(?:uage)?="([^"]+)"/);
-  const language = match?.[1] ?? "";
-  // Astro marks a fence that names no language as plaintext.
-  return language === "plaintext" ? "" : language;
+    attributes.match(/\bdata-lang="([^"]+)"/);
+  if (explicit) {
+    return explicit[1];
+  }
+  // Astro's highlighter marks a fence that names no language as plaintext.
+  const highlighted = attributes.match(/\bdata-language="([^"]+)"/)?.[1] ?? "";
+  return highlighted === "plaintext" ? "" : highlighted;
 }
 
 function stripHtml(value: string) {

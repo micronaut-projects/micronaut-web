@@ -250,6 +250,16 @@ test("main-site Markdown snippets keep the fence language of Astro's highlighted
     astroBlock("plaintext", "public class Application {}"),
   );
   assert.match(unnamed, /role="tab"[^>]*data-lang="java"/);
+
+  for (const attribute of [
+    'class="language-plaintext"',
+    'data-lang="plaintext"',
+  ]) {
+    const explicit = await renderMainSiteCodeSnippets(
+      `<pre><code ${attribute}>public class Application {}</code></pre>`,
+    );
+    assert.match(explicit, /role="tab"[^>]*data-lang="text"/);
+  }
 });
 
 test("main-site Markdown snippets infer language when the fence has no language", async (): Promise<void> => {
