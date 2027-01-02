@@ -17,9 +17,11 @@ import {
 import {
   DEFAULT_GUIDE_VARIANT_PREFERENCE,
   GUIDE_VARIANT_PREFERENCE_EVENT,
+  guideVariantPreferenceSavedSincePageLoad,
   isGuideLanguage,
   normalizeGuidePreference,
   readGuideVariantPreference,
+  readSavedGuideVariantPreference,
   saveGuideVariantPreference,
   type GuideVariantPreference,
 } from "@/lib/guide-variant-preference";
@@ -70,14 +72,19 @@ export function GuideVariantPreferencePicker({
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const stored = readGuideVariantPreference();
+    // A choice made before this island hydrated (a variant link, the header
+    // menu) is newer than the shared link's query, so it wins.
+    const alreadyChosen = guideVariantPreferenceSavedSincePageLoad();
+    const stored = alreadyChosen
+      ? readSavedGuideVariantPreference()
+      : readGuideVariantPreference();
     if (stored) {
       setPreference(normalizeGuidePreference(stored));
     }
     // A shared link such as `?lang=python&build=pyronaut&config-format=toml`
     // becomes the saved preference, so it is still selected without the query.
     const query = readCodePreferenceQuery();
-    if (stored && (query.language || query.buildTool)) {
+    if (!alreadyChosen && stored && (query.language || query.buildTool)) {
       const saved = normalizeGuidePreference(stored);
       // Also writes the shared language cookie the docs snippets read.
       saveGuideVariantPreference(saved);

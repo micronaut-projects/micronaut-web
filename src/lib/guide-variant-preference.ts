@@ -129,6 +129,17 @@ function readStoredGuideVariantPreference():
   return undefined;
 }
 
+let savedSincePageLoad = false;
+
+/**
+ * Whether a guide preference was already saved on this page, by any control.
+ * A picker that hydrates late checks this, so a shared link's query never
+ * replaces a choice the reader made while the picker was loading.
+ */
+export function guideVariantPreferenceSavedSincePageLoad(): boolean {
+  return savedSincePageLoad;
+}
+
 /**
  * Saves the guide preference and mirrors it to the shared cookies, so every
  * surface, and the shared cookies' precedence in `readGuideVariantPreference`,
@@ -144,6 +155,7 @@ export function saveGuideVariantPreference(
   preference: GuideVariantPreference,
   { notify = true }: { notify?: boolean } = {},
 ) {
+  savedSincePageLoad = true;
   try {
     localStorage.setItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
