@@ -49,7 +49,7 @@
     "@shikijs/langs": "4.6.0",
     "@shikijs/themes": "4.6.0",
     "asciidoctor": "4.4.0",
-    "astro": "7.5.3",
+    "astro": "7.5.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "2.1.1",
     "cmdk": "^1.1.1",
