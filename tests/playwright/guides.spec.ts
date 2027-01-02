@@ -764,11 +764,13 @@ test("a variant link clicked before the guide picker hydrates keeps its language
     .first()
     .click();
   const saved = await savedCodePreferences(page);
-
-  hydrate.resolve();
   const picker = page.locator(
     'astro-island[component-export="GuideVariantPreferencePicker"]',
   );
+  // The click really came first.
+  await expect(picker).toHaveAttribute("ssr");
+
+  hydrate.resolve();
   await expect(picker).not.toHaveAttribute("ssr");
   await expect(picker.getByRole("button", { name: "Kotlin" })).toHaveAttribute(
     "aria-pressed",

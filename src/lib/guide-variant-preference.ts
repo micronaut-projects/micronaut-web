@@ -113,6 +113,9 @@ export function readSavedGuideVariantPreference():
 
 function readStoredGuideVariantPreference():
   GuideVariantPreference | undefined {
+  if (unstoredPreference) {
+    return unstoredPreference;
+  }
   try {
     const serialized = localStorage.getItem(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
@@ -130,6 +133,8 @@ function readStoredGuideVariantPreference():
 }
 
 let savedSincePageLoad = false;
+// The latest choice while storage rejects it, so this page still follows it.
+let unstoredPreference: GuideVariantPreference | undefined;
 
 /**
  * Whether a guide preference was already saved on this page, by any control.
@@ -161,8 +166,10 @@ export function saveGuideVariantPreference(
       GUIDE_VARIANT_PREFERENCE_STORAGE_KEY,
       JSON.stringify(preference),
     );
+    unstoredPreference = undefined;
   } catch {
-    // The change event still updates the current page without storage.
+    // The current page still follows the choice without storage.
+    unstoredPreference = preference;
   }
   const language = isProgrammingLanguage(preference.language)
     ? preference.language

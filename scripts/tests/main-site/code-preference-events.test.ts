@@ -183,6 +183,22 @@ describe("code preference events with cookies disabled", () => {
     assert.deepEqual(counts, { language: 1, buildTool: 1, guide: 3 });
   });
 
+  test("a variant link's choice is still readable when storage rejects it", (t) => {
+    t.mock.method(globals.localStorage as Storage, "setItem", () => {
+      throw new Error("QuotaExceededError");
+    });
+    visit("https://guides.micronaut.io/demo-gradle-java/?lang=java");
+
+    clickVariantLink("kotlin", "maven");
+
+    assert.equal(guides.guideVariantPreferenceSavedSincePageLoad(), true);
+    assert.deepEqual(guides.readSavedGuideVariantPreference(), {
+      language: "kotlin",
+      buildTool: "maven",
+    });
+    visit("https://guides.micronaut.io/demo-gradle-java/");
+  });
+
   test("a variant link leaves the source URL for Back", () => {
     const shared =
       "https://guides.micronaut.io/demo-gradle-java/?lang=java&ref=share#setup";
